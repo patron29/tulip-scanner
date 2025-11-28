@@ -1,3 +1,4 @@
+/* eslint-disable no-console */
 import React, { createContext, useState, useContext, useEffect, useCallback } from 'react';
 import authService from '../services/authService';
 import { TIER_FEATURES } from '../utils/tierConfig';
