@@ -33,21 +33,10 @@ function MainApp() {
     return () => clearTimeout(timer);
   }, []);
 
-  // Make navigation globally available
-  useEffect(() => {
-    window.tulipNavigate = (screen) => {
-      setCurrentScreen(screen);
-    };
-    
-    window.tulipShowUpgrade = () => {
-      setShowUpgrade(true);
-    };
-    
-    return () => {
-      delete window.tulipNavigate;
-      delete window.tulipShowUpgrade;
-    };
-  }, []);
+  // Note: the window.tulipNavigate / window.tulipShowUpgrade globals are
+  // registered by AppContent (the component that owns these setters). They are
+  // intentionally NOT duplicated here to avoid double registration and to keep
+  // a single owner for cleanup.
 
   const handleShowLogin = (show) => {
     setShowLogin(show);
@@ -85,25 +74,8 @@ function MainApp() {
 }
 
 function App() {
-  // Load Tailwind CSS only once
-  useEffect(() => {
-    // Check if already loaded
-    const existingLink = document.querySelector('link[href*="tailwindcss"]');
-    if (existingLink) {
-      return;
-    }
-
-    const link = document.createElement('link');
-    link.rel = 'stylesheet';
-    link.href = 'https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css';
-    document.head.appendChild(link);
-
-    // Cleanup function
-    return () => {
-      // Don't remove on cleanup as other components might need it
-    };
-  }, []);
-
+  // Tailwind is now compiled at build time (see src/index.css + tailwind.config.js),
+  // so there is no longer a runtime CDN stylesheet to inject.
   return (
     <ErrorBoundary>
       <AuthProvider>

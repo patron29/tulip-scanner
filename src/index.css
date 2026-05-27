@@ -1,4 +1,6 @@
-/* DO NOT include any @tailwind directives */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
 body {
   margin: 0;

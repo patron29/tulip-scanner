@@ -33,6 +33,7 @@ export const sanitizeString = (str) => {
   };
 
   return normalized
+    // eslint-disable-next-line no-control-regex -- intentionally strips null bytes
     .replace(/[&<>"'`=/\x00\n\r]/g, (m) => map[m] || '')
     .trim();
 };

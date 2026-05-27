@@ -1,9 +1,14 @@
-// Application configuration
+// Application configuration.
+// Vite exposes env vars prefixed with VITE_ on import.meta.env. import.meta.env.MODE
+// is 'development' under `vite`/`vite dev` and 'production' under `vite build`.
+const env = import.meta.env;
+const environment = env.VITE_ENV || env.MODE || 'development';
+
 export const config = {
-  apiUrl: process.env.REACT_APP_API_URL || 'http://localhost:5001/api',
-  environment: process.env.REACT_APP_ENV || 'development',
-  isDevelopment: process.env.REACT_APP_ENV === 'development',
-  isProduction: process.env.REACT_APP_ENV === 'production',
+  apiUrl: env.VITE_API_URL || '/api',
+  environment,
+  isDevelopment: environment === 'development',
+  isProduction: environment === 'production',
 };
 
 // Scanner configuration

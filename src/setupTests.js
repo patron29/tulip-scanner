@@ -9,20 +9,8 @@ window.addEventListener('error', (e) => {
   }
 });
 
-// Mock localStorage
-const localStorageMock = {
-  getItem: jest.fn(),
-  setItem: jest.fn(),
-  removeItem: jest.fn(),
-  clear: jest.fn(),
-};
-
-global.localStorage = localStorageMock;
-
-// Reset mocks before each test
+// jsdom provides a real, working localStorage implementation. Clear it before
+// each test so state never leaks between tests.
 beforeEach(() => {
-  localStorageMock.getItem.mockClear();
-  localStorageMock.setItem.mockClear();
-  localStorageMock.removeItem.mockClear();
-  localStorageMock.clear.mockClear();
+  localStorage.clear();
 });
