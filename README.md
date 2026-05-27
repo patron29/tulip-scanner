@@ -43,17 +43,18 @@ A React-based product scanner application that allows users to scan barcodes, co
 
 ## 🛠️ Tech Stack
 
+- **Build tool**: Vite 6 (migrated off Create React App)
 - **Frontend**: React 19.1.0
-- **Styling**: Tailwind CSS (via CDN)
+- **Styling**: Tailwind CSS 3, compiled at build time (PostCSS)
 - **Icons**: Lucide React
 - **Authentication**: Custom implementation with JWT tokens
 - **State Management**: React Context API
-- **Testing**: Jest & React Testing Library
+- **Testing**: Vitest + React Testing Library (jsdom)
 
 ## 📋 Prerequisites
 
-- Node.js 16.x or higher
-- npm 8.x or higher
+- Node.js 18.x or higher (20+ recommended)
+- npm 9.x or higher
 
 ## 🔧 Installation
 
@@ -68,20 +69,34 @@ cd tulip-scanner
 npm install
 ```
 
-3. Start the development server:
+3. Configure environment (optional — defaults work out of the box):
 ```bash
-npm start
+cp .env.example .env
 ```
 
-The app will open at [http://localhost:3000](http://localhost:3000)
+4. Start the development server:
+```bash
+npm run dev
+```
+
+The app runs at [http://localhost:3000](http://localhost:3000). API requests to
+`/api` are proxied to the backend (default `https://localhost:5001`); override
+with `VITE_API_PROXY_TARGET`.
 
 ## 📁 Project Structure
 
+> Note: components and other JSX files use the `.jsx` extension; plain-JS
+> modules (services, utils) stay `.js`. `index.html` lives at the project root
+> (Vite convention); static assets live in `public/`.
+
 ```
 tulip-scanner/
+├── index.html            # Vite entry HTML (project root)
+├── vite.config.js
+├── tailwind.config.js
+├── postcss.config.js
 ├── public/
-│   ├── index.html
-│   └── tulip-icon.png (needs to be added)
+│   └── tulip-icon.png
 ├── src/
 │   ├── components/
 │   │   ├── AppContent.js
@@ -127,37 +142,63 @@ tulip-scanner/
 
 ## 🧪 Testing
 
-Run the test suite:
+Run the test suite (watch mode):
 ```bash
 npm test
 ```
 
-Run tests with coverage:
+Run once (CI) or with coverage:
 ```bash
+npm run test:run
 npm run test:coverage
 ```
 
+## 📱 Testing on a phone (same Wi-Fi)
+
+The dev server binds to all interfaces (`host: true`), so it prints a
+`Network:` URL like `http://192.168.x.x:3000` — open that on your phone.
+
+Camera-based barcode scanning requires a **secure context** (HTTPS) on mobile.
+To serve the dev server over HTTPS with a locally-trusted cert (the `.cert/`
+folder already contains LAN certs), set these in `.env` and restart:
+
+```bash
+VITE_SSL_CERT=.cert/192.168.1.168.pem
+VITE_SSL_KEY=.cert/192.168.1.168-key.pem
+```
+
+Then open `https://<your-lan-ip>:3000` on the phone. See the section below.
+
 ## 🚀 Deployment
 
-Build for production:
+Build for production (outputs to `build/`):
 ```bash
 npm run build
 ```
 
-Deploy to GitHub Pages:
+Preview the production build locally:
 ```bash
-npm run deploy
+npm run preview
 ```
 
 ## 🔧 Available Scripts
 
-- `npm start` - Run development server
-- `npm test` - Run test suite
+- `npm run dev` / `npm start` - Run the Vite dev server
+- `npm test` - Run Vitest in watch mode
+- `npm run test:run` - Run tests once
+- `npm run test:coverage` - Run tests with coverage
 - `npm run build` - Build for production
+- `npm run preview` - Preview the production build
 - `npm run lint` - Run ESLint
 - `npm run lint:fix` - Fix ESLint issues
-- `npm run test:coverage` - Run tests with coverage
-- `npm run analyze` - Analyze bundle size
+
+## ⚠️ Known limitations (require backend work)
+
+- **JWT is stored in `localStorage`**, which is readable by any XSS. Moving to an
+  httpOnly, Secure, SameSite cookie set by the backend is recommended.
+- **Scan rate limiting is client-side only** (`localStorage`) and therefore
+  bypassable; it should be enforced on the backend.
+- **Social login (Google/Apple) is disabled** pending a real OAuth flow.
 
 ## 🔐 Security Features
 

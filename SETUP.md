@@ -16,29 +16,37 @@ Copy the example environment file:
 cp .env.example .env
 ```
 
-Edit `.env` and set your API URL:
+The defaults work out of the box (the dev server proxies `/api` to the backend).
+To customize, edit `.env`:
 
 ```env
-REACT_APP_API_URL=http://192.168.1.248:5001/api
-REACT_APP_ENV=development
+# Backend the dev server proxies /api to:
+VITE_API_PROXY_TARGET=https://192.168.1.248:5001
+# Optionally call the API directly instead of via the proxy:
+# VITE_API_URL=http://192.168.1.248:5001/api
+VITE_ENV=development
 ```
 
 ### 3. Run the Application
 
 ```bash
-npm start
+npm run dev
 ```
 
-The app will open at `http://localhost:3000`
+The app runs at `http://localhost:3000`.
 
 ---
 
 ## Environment Variables
 
+Vite only exposes variables prefixed with `VITE_` to the client.
+
 | Variable | Description | Example |
 |----------|-------------|---------|
-| `REACT_APP_API_URL` | Backend API base URL | `http://localhost:5001/api` |
-| `REACT_APP_ENV` | Environment (development/production) | `development` |
+| `VITE_API_URL` | API base URL (defaults to `/api`, served via the proxy) | `https://api.yourserver.com/api` |
+| `VITE_API_PROXY_TARGET` | Where the dev server proxies `/api` | `https://localhost:5001` |
+| `VITE_ENV` | Environment override (else uses Vite mode) | `development` |
+| `VITE_SSL_CERT` / `VITE_SSL_KEY` | Paths to a cert/key to run the dev server over HTTPS | `.cert/192.168.1.168.pem` |
 
 ---
 
@@ -49,8 +57,8 @@ The app will open at `http://localhost:3000`
 Update `.env` for production:
 
 ```env
-REACT_APP_API_URL=https://api.yourserver.com/api
-REACT_APP_ENV=production
+VITE_API_URL=https://api.yourserver.com/api
+VITE_ENV=production
 ```
 
 ### 2. Build
@@ -69,8 +77,8 @@ Deploy the `build/` folder to your hosting service.
 
 Before deploying to production:
 
-- [ ] Update `REACT_APP_API_URL` to HTTPS URL
-- [ ] Set `REACT_APP_ENV=production`
+- [ ] Update `VITE_API_URL` to an HTTPS URL
+- [ ] Set `VITE_ENV=production`
 - [ ] Ensure `.env` is not committed to git
 - [ ] Test all authentication flows
 - [ ] Test scanner functionality on mobile devices
@@ -89,14 +97,16 @@ Before deploying to production:
 
 **Solution:**
 1. Check that backend server is running
-2. Verify `REACT_APP_API_URL` in `.env` is correct
+2. Verify `VITE_API_PROXY_TARGET` (or `VITE_API_URL`) in `.env` is correct
 3. Check network connectivity
 
 ### Issue: Scanner not working
 
 **Solution:**
 1. Grant camera permissions in browser
-2. Use HTTPS (required for camera access on mobile)
+2. Use HTTPS (required for camera access on mobile). To run the dev server over
+   HTTPS, set `VITE_SSL_CERT` / `VITE_SSL_KEY` in `.env` (see Environment
+   Variables) and restart, then open the `https://<lan-ip>:3000` URL on the phone.
 3. Check that device has a camera
 
 ### Issue: API URL not updating
@@ -112,13 +122,14 @@ Before deploying to production:
 
 ```bash
 # Start development server
-npm start
+npm run dev
 
-# Run tests
+# Run tests (watch mode)
 npm test
 
-# Run tests with coverage
-npm test:coverage
+# Run tests once / with coverage
+npm run test:run
+npm run test:coverage
 
 # Lint code
 npm run lint
@@ -129,8 +140,8 @@ npm run lint:fix
 # Build for production
 npm run build
 
-# Analyze bundle size
-npm run analyze
+# Preview the production build
+npm run preview
 ```
 
 ---
@@ -155,8 +166,11 @@ src/
 │   ├── validation.js   # Input validation
 │   └── ...
 ├── contexts/        # React contexts
-└── App.js          # Main app component
+├── App.jsx          # Main app component
+└── index.jsx        # App entry point
 ```
+
+> JSX files use `.jsx`; plain-JS modules (services, utils) use `.js`.
 
 ---
 
@@ -176,7 +190,7 @@ src/
 
 If you encounter issues:
 
-1. Check this guide and `SECURITY_FIXES.md`
+1. Check this guide and the README
 2. Verify environment configuration
 3. Check browser console for errors
 4. Ensure backend server is running and accessible
@@ -187,8 +201,7 @@ If you encounter issues:
 
 After setup:
 
-1. Review `SECURITY_FIXES.md` for security improvements
+1. Read the README's "Known limitations" for outstanding security work
 2. Read `CHANGELOG.md` for recent changes
 3. Test the application thoroughly
 4. Configure HTTPS for production deployment
-5. Consider implementing additional security recommendations from `SECURITY_FIXES.md`
