@@ -1,5 +1,7 @@
 // Product Service - Connects to Backend API
 import { config } from '../utils/config';
+import logger from '../utils/logger';
+import { sanitizeString, safeUrl } from '../utils/sanitize';
 
 const API_BASE_URL = config.apiUrl;
 const DEFAULT_TIMEOUT = 30000; // 30 seconds
@@ -36,7 +38,7 @@ export const productService = {
       }
 
       const response = await fetchWithTimeout(
-        `${API_BASE_URL}/products/scan/${barcode}`,
+        `${API_BASE_URL}/products/scan/${encodeURIComponent(barcode)}`,
         {
           method: 'GET',
           headers: {
@@ -86,10 +88,12 @@ export const productService = {
         ...product,
         // Map averageRating to rating (frontend expects rating)
         rating: product.rating || product.averageRating || 0,
-        // Map ingredients/description to ingredients_text (frontend expects ingredients_text)
-        ingredients_text: product.ingredients_text || product.ingredients || product.description || '',
-        // Ensure imageUrl is available
-        imageUrl: product.imageUrl || null,
+        // Map ingredients/description to ingredients_text, sanitized for display.
+        ingredients_text: sanitizeString(
+          product.ingredients_text || product.ingredients || product.description || ''
+        ),
+        // Only keep imageUrl if it is a safe http(s) URL (no javascript:/data:).
+        imageUrl: safeUrl(product.imageUrl) || null,
         // Attach scan info for caller to use
         _scanInfo: {
           scansRemaining: data.data?.scansRemaining,
@@ -99,7 +103,7 @@ export const productService = {
 
       return normalizedProduct;
     } catch (error) {
-      console.error('Get product error:', error);
+      logger.error('Get product error:', error);
       // Re-throw with user-friendly message for network errors
       if (error.message === 'Failed to fetch') {
         throw new Error('Network error. Please check your internet connection.');
@@ -150,7 +154,7 @@ export const productService = {
       const data = await response.json();
       return data.data || [];
     } catch (error) {
-      console.error('Search products error:', error);
+      logger.error('Search products error:', error);
       if (error.message === 'Failed to fetch') {
         throw new Error('Network error. Please check your internet connection.');
       }
@@ -169,7 +173,7 @@ export const getOnlinePrices = async (barcode) => {
     }
 
     const response = await fetchWithTimeout(
-      `${API_BASE_URL}/products/prices/${barcode}`,
+      `${API_BASE_URL}/products/prices/${encodeURIComponent(barcode)}`,
       {
         method: 'GET',
         headers: {
@@ -193,7 +197,7 @@ export const getOnlinePrices = async (barcode) => {
     const data = await response.json();
     return data.data;
   } catch (error) {
-    console.error('Get prices error:', error);
+    logger.error('Get prices error:', error);
     if (error.message === 'Failed to fetch') {
       throw new Error('Network error. Please check your internet connection.');
     }

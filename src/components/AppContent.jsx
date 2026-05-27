@@ -325,16 +325,13 @@ const AppContent = ({ onShowLogin, currentScreen, setCurrentScreen, showUpgrade,
 
   // Manual barcode search with validation
   const searchByBarcode = useCallback(async () => {
-    console.log('[searchByBarcode] Starting search for:', manualBarcode);
 
     if (!canScan()) {
-      console.log('[searchByBarcode] canScan() returned false');
       return;
     }
 
     // Validate barcode
     const validation = ValidationRules.validateBarcode(manualBarcode);
-    console.log('[searchByBarcode] Validation result:', validation);
 
     if (!validation.isValid) {
       setError(validation.errors[0]);
@@ -344,11 +341,9 @@ const AppContent = ({ onShowLogin, currentScreen, setCurrentScreen, showUpgrade,
     setIsLoading(true);
     setError('');
 
-    console.log('[searchByBarcode] Fetching product for barcode:', validation.cleanValue);
 
     try {
       const product = await fetchProductFromAPI(validation.cleanValue);
-      console.log('[searchByBarcode] Got product:', product);
 
       // Sanitize product data
       product.name = ValidationRules.sanitizeInput(product.name);
@@ -371,7 +366,7 @@ const AppContent = ({ onShowLogin, currentScreen, setCurrentScreen, showUpgrade,
         handleFetchPriceComparison(product.name, product.brand);
       }
     } catch (err) {
-      console.error('[searchByBarcode] Error:', err);
+      logger.error('Scan error:', err);
       // Show the actual error message from the API
       setError(err.message || 'Product not found. Please check the barcode and try again.');
 
@@ -380,7 +375,6 @@ const AppContent = ({ onShowLogin, currentScreen, setCurrentScreen, showUpgrade,
         syncScans(0, user?.scansThisMonth || 0);
       }
     } finally {
-      console.log('[searchByBarcode] Finally block');
       setIsLoading(false);
     }
   }, [canScan, manualBarcode, user, decrementScans, syncScans, handleFetchPriceComparison, setCurrentScreen]);
@@ -444,39 +438,30 @@ const AppContent = ({ onShowLogin, currentScreen, setCurrentScreen, showUpgrade,
             isScanning={isScanning}
             simulateScan={simulateScan}
             onBarcodeDetected={async (barcode) => {
-              console.log('[onBarcodeDetected] Called with barcode:', barcode);
               // Handle real barcode detection
               if (!barcode) {
-                console.log('[onBarcodeDetected] No barcode, returning');
                 return;
               }
 
               // Don't use setState + searchByBarcode combo (setState is async)
               // Instead, directly process the barcode
-              console.log('[onBarcodeDetected] Checking canScan...');
               if (!canScan()) {
-                console.log('[onBarcodeDetected] canScan returned false');
                 return;
               }
 
               // Validate barcode
-              console.log('[onBarcodeDetected] Validating barcode...');
               const validation = ValidationRules.validateBarcode(barcode);
               if (!validation.isValid) {
-                console.log('[onBarcodeDetected] Validation failed:', validation.errors);
                 setError(validation.errors[0]);
                 return;
               }
 
-              console.log('[onBarcodeDetected] Setting isLoading=true, calling API...');
               setIsLoading(true);
               setIsScanning(true);
               setError('');
 
               try {
-                console.log('[onBarcodeDetected] Fetching product...');
                 const product = await fetchProductFromAPI(validation.cleanValue);
-                console.log('[onBarcodeDetected] Got product:', product);
 
                 // Sanitize product data
                 product.name = ValidationRules.sanitizeInput(product.name);
@@ -490,7 +475,6 @@ const AppContent = ({ onShowLogin, currentScreen, setCurrentScreen, showUpgrade,
                 }
 
                 // Always update state - these are critical UI updates
-                console.log('[onBarcodeDetected] Setting product and navigating to detail...');
                 setScannedProduct(product);
                 setCurrentScreen('product-detail');
                 setManualBarcode('');
@@ -499,7 +483,7 @@ const AppContent = ({ onShowLogin, currentScreen, setCurrentScreen, showUpgrade,
                   handleFetchPriceComparison(product.name, product.brand);
                 }
               } catch (err) {
-                console.error('[onBarcodeDetected] Error:', err);
+                logger.error('Scan error:', err);
                 // Show the actual error message from the API
                 setError(err.message || 'Product not found. Please check the barcode and try again.');
 
@@ -508,7 +492,6 @@ const AppContent = ({ onShowLogin, currentScreen, setCurrentScreen, showUpgrade,
                   syncScans(0, user?.scansThisMonth || 0);
                 }
               } finally {
-                console.log('[onBarcodeDetected] Finally block');
                 setIsLoading(false);
                 setIsScanning(false);
               }

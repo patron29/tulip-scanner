@@ -114,7 +114,7 @@ export const AuthProvider = ({ children }) => {
 
     try {
       const response = await authService.register(email, password, name);
-      logger.log('Register response:', response);
+      logger.log('Register succeeded');
 
       // response should be { token, user }
       const normalizedUser = normalizeUserData(response.user);
@@ -139,7 +139,7 @@ export const AuthProvider = ({ children }) => {
 
     try {
       const response = await authService.login(email, password);
-      logger.log('Login response:', response);
+      logger.log('Login succeeded');
 
       // response should be { token, user }
       const normalizedUser = normalizeUserData(response.user);
@@ -157,42 +157,19 @@ export const AuthProvider = ({ children }) => {
     }
   }, [normalizeUserData]);
 
-  // Social login - Demo implementation for testing
+  // Social login.
+  //
+  // SECURITY: the previous implementation forged a fake profile (timestamped
+  // "test.<provider>@example.com") and POSTed it to the real /auth/google and
+  // /auth/apple endpoints. That creates real accounts from a spoofed, entirely
+  // unverified identity — anyone clicking the button is "logged in" as a made-up
+  // user. It is disabled until a genuine OAuth flow (real provider token, server
+  // verified) is wired up. The UI should keep the buttons disabled accordingly.
   const socialLogin = useCallback(async (provider) => {
-    setError(null);
-    setLoading(true);
-
-    try {
-      // Generate unique test email based on timestamp
-      const timestamp = Date.now();
-      const profileData = {
-        email: provider === 'google'
-          ? `test.google.${timestamp}@example.com`
-          : `test.apple.${timestamp}@example.com`,
-        name: provider === 'google' ? 'Google Test User' : 'Apple Test User',
-        id: provider === 'google' ? `google_${timestamp}` : `apple_${timestamp}`
-      };
-
-      logger.log(`Attempting ${provider} login with:`, profileData);
-
-      const response = await authService.socialLogin(provider, profileData);
-      logger.log('Social login response:', response);
-
-      // response should be { token, user }
-      const normalizedUser = normalizeUserData(response.user);
-
-      setUser(normalizedUser);
-      // authService already stored to localStorage with correct keys
-
-      return { success: true, user: normalizedUser };
-    } catch (err) {
-      logger.error('Social login error:', err);
-      setError(err.message);
-      return { success: false, error: err.message };
-    } finally {
-      setLoading(false);
-    }
-  }, [normalizeUserData]);
+    const message = `${provider === 'apple' ? 'Apple' : 'Google'} sign-in is not available yet.`;
+    setError(message);
+    return { success: false, error: message };
+  }, []);
 
   // Logout user
   const logout = useCallback(() => {

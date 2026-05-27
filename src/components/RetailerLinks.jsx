@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { ExternalLink, Loader, ShoppingCart, RefreshCw } from 'lucide-react';
 import { getOnlinePrices } from '../services/productService';
+import { safeUrl } from '../utils/sanitize';
 import RetailerLogo from './icons/RetailerLogo';
 
 const RetailerLinks = ({ barcode, productName, productBrand }) => {
@@ -112,9 +113,9 @@ const RetailerLinks = ({ barcode, productName, productBrand }) => {
                   <span className="text-lg font-bold text-gray-800">
                     ${price.price.toFixed(2)}
                   </span>
-                  {price.link && (
+                  {safeUrl(price.link) && (
                     <a
-                      href={price.link}
+                      href={safeUrl(price.link)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-purple-600 hover:text-purple-700"
@@ -135,10 +136,10 @@ const RetailerLinks = ({ barcode, productName, productBrand }) => {
           {onlinePrices?.length > 0 ? 'Search More Retailers' : 'Search Online Retailers'}
         </h5>
         <div className="grid grid-cols-2 gap-3">
-          {retailerLinks?.map((retailer, idx) => (
+          {retailerLinks?.filter((retailer) => safeUrl(retailer.searchUrl)).map((retailer, idx) => (
             <a
               key={idx}
-              href={retailer.searchUrl}
+              href={safeUrl(retailer.searchUrl)}
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center gap-2 p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors border border-gray-200"

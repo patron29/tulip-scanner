@@ -147,15 +147,11 @@ const ScannerScreen = ({ setCurrentScreen, isScanning, simulateScan, onBarcodeDe
   // Handle manual barcode submission
   const handleManualSubmit = (e) => {
     e.preventDefault();
-    console.log('[ScannerScreen] handleManualSubmit called, manualBarcode:', manualBarcode);
     if (manualBarcode.trim()) {
-      console.log('[ScannerScreen] Calling handleBarcodeDetected with:', manualBarcode.trim());
       // Reset debounce state for manual entry to allow re-scanning same barcode
       lastDetectedBarcode.current = null;
       detectionCooldown.current = false;
       handleBarcodeDetected.current(manualBarcode.trim());
-    } else {
-      console.log('[ScannerScreen] manualBarcode is empty after trim');
     }
   };
 

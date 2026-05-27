@@ -72,9 +72,25 @@ export const escapeHtml = (text) => {
   return text.replace(/[&<>"']/g, (m) => map[m]);
 };
 
+// Return the URL only if it is a safe http(s) (or protocol-relative) URL,
+// otherwise undefined. Prevents javascript:/data: URLs from a compromised or
+// poisoned backend response reaching an href/src attribute.
+export const safeUrl = (url) => {
+  if (typeof url !== 'string' || !url.trim()) return undefined;
+  const trimmed = url.trim();
+  try {
+    // Resolve against the current origin so relative URLs are allowed.
+    const parsed = new URL(trimmed, window.location.origin);
+    return ['http:', 'https:'].includes(parsed.protocol) ? trimmed : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
 export default {
   sanitizeString,
   sanitizeEmail,
   sanitizeBarcode,
-  escapeHtml
+  escapeHtml,
+  safeUrl
 };

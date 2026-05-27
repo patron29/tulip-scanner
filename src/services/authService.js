@@ -120,7 +120,7 @@ export const authService = {
       });
 
       const data = await response.json();
-      logger.log('Backend signup response:', data);
+      logger.log('Backend signup response received', { ok: response.ok });
 
       if (!response.ok) {
         throw new Error(data.message || 'Registration failed');
@@ -137,7 +137,7 @@ export const authService = {
       if (data.data.token) {
         localStorage.setItem('token', data.data.token);
         localStorage.setItem('user', JSON.stringify(validatedUser));
-        logger.log('User data stored successfully:', validatedUser);
+        logger.log('User data stored successfully');
       } else {
         throw new Error('No token received from backend');
       }
@@ -175,7 +175,7 @@ export const authService = {
       });
 
       const data = await response.json();
-      logger.log('Backend login response:', data);
+      logger.log('Backend login response received', { ok: response.ok });
 
       if (!response.ok) {
         throw new Error(data.message || 'Login failed');
@@ -192,7 +192,7 @@ export const authService = {
       if (data.data.token) {
         localStorage.setItem('token', data.data.token);
         localStorage.setItem('user', JSON.stringify(validatedUser));
-        logger.log('User data stored successfully:', validatedUser);
+        logger.log('User data stored successfully');
       } else {
         throw new Error('No token received from backend');
       }
@@ -239,7 +239,7 @@ export const authService = {
       });
 
       const data = await response.json();
-      logger.log('Backend ' + provider + ' login response:', data);
+      logger.log('Backend social login response received', { provider, ok: response.ok });
 
       if (!response.ok) {
         throw new Error(data.message || 'Social login failed');
@@ -256,7 +256,7 @@ export const authService = {
       if (data.data.token) {
         localStorage.setItem('token', data.data.token);
         localStorage.setItem('user', JSON.stringify(validatedUser));
-        logger.log('User data stored successfully:', validatedUser);
+        logger.log('User data stored successfully');
       } else {
         throw new Error('No token received from backend');
       }

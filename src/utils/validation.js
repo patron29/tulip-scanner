@@ -183,7 +183,7 @@ export const ValidationRules = {
         errors.push('Price cannot be negative');
       } else if (numPrice > 999999) {
         errors.push('Price is too high');
-      } else if (!/^\d+(\.\d{1,2})?$/.test(price.toString())) {
+      } else if (!/^\d+(\.\d{1,2})?$/.test(String(price))) {
         errors.push('Price must have at most 2 decimal places');
       }
       
