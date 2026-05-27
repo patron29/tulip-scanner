@@ -15,20 +15,6 @@ export const getSafetyColor = (safety) => {
   return colors[safety] || 'text-gray-600';
 };
 
-export const getProductEmoji = (category) => {
-  if (!category) return '📦';
-  const cat = category.toLowerCase();
-  if (cat.includes('electronic') || cat.includes('laptop')) return '💻';
-  if (cat.includes('audio') || cat.includes('headphone')) return '🎧';
-  if (cat.includes('apparel') || cat.includes('clothing') || cat.includes('shirt')) return '👕';
-  if (cat.includes('shoe') || cat.includes('footwear')) return '👟';
-  if (cat.includes('home') || cat.includes('kitchen')) return '🏠';
-  if (cat.includes('sport') || cat.includes('fitness')) return '⚽';
-  if (cat.includes('food') || cat.includes('supplement')) return '🥤';
-  if (cat.includes('beauty')) return '💄';
-  return '📦';
-};
-
 export const detectProductCategory = (productName, brand) => {
   const name = productName.toLowerCase();
   const brandLower = brand.toLowerCase();

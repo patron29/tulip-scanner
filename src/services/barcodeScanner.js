@@ -1,128 +1,251 @@
-/* eslint-disable no-console */
 // src/services/barcodeScanner.js
-// Service for handling barcode scanning functionality
+// Cross-browser barcode scanning using html5-qrcode
+
+import { Html5Qrcode } from 'html5-qrcode';
+import { scannerConfig } from '../utils/config';
+import { logger } from '../utils/logger';
 
 class BarcodeScanner {
   constructor() {
+    this.scanner = null;
     this.isScanning = false;
-    this.videoElement = null;
-    this.canvasElement = null;
-    this.canvasContext = null;
+    this.containerId = 'barcode-scanner-container';
+    this.isPaused = false;
   }
 
-  // Initialize the scanner with video element
-  init(videoElement) {
-    this.videoElement = videoElement;
-    
-    // Create an offscreen canvas for image processing
-    this.canvasElement = document.createElement('canvas');
-    this.canvasContext = this.canvasElement.getContext('2d');
-  }
+  // Initialize the scanner
+  async init(containerId = 'barcode-scanner-container') {
+    this.containerId = containerId;
 
-  // Check if BarcodeDetector API is available
-  isBarcodeDetectorAvailable() {
-    return 'BarcodeDetector' in window && window.BarcodeDetector.getSupportedFormats;
-  }
-
-  // Start scanning using native BarcodeDetector API if available
-  async startScanning(onBarcodeDetected) {
-    if (!this.videoElement) {
-      throw new Error('Scanner not initialized');
-    }
-
-    this.isScanning = true;
-
-    // Use native BarcodeDetector if available (Chrome on Android)
-    if (this.isBarcodeDetectorAvailable()) {
-      try {
-        // eslint-disable-next-line no-undef
-        const formats = await window.BarcodeDetector.getSupportedFormats();
-        console.log('Supported barcode formats:', formats);
-        
-        // eslint-disable-next-line no-undef
-        const barcodeDetector = new window.BarcodeDetector({
-          formats: ['code_128', 'code_39', 'code_93', 'ean_13', 'ean_8', 'upc_a', 'upc_e', 'qr_code']
-        });
-
-        const detectLoop = async () => {
-          if (!this.isScanning) return;
-
-          try {
-            const barcodes = await barcodeDetector.detect(this.videoElement);
-            
-            if (barcodes.length > 0) {
-              console.log('Barcode detected:', barcodes[0]);
-              this.isScanning = false;
-              onBarcodeDetected(barcodes[0].rawValue);
-              return;
-            }
-          } catch (err) {
-            // Silently continue scanning
-          }
-
-          // Continue scanning with shorter delay for faster detection
-          if (this.isScanning) {
-            setTimeout(() => detectLoop(), 100); // Check every 100ms
-          }
-        };
-
-        detectLoop();
-      } catch (err) {
-        console.error('BarcodeDetector error:', err);
-        // Fall back to manual scanning
-        this.fallbackToManualScanning(onBarcodeDetected);
-      }
-    } else {
-      // Use fallback method for iOS and other browsers
-      this.fallbackToManualScanning(onBarcodeDetected);
+    try {
+      // Create scanner instance
+      this.scanner = new Html5Qrcode(this.containerId);
+      logger.log('Scanner initialized');
+      return true;
+    } catch (error) {
+      logger.error('Error initializing scanner:', error);
+      throw error;
     }
   }
 
-  // Fallback scanning method for browsers without BarcodeDetector
-  fallbackToManualScanning(onBarcodeDetected) {
-    console.log('BarcodeDetector not available, using fallback method');
-    
-    // For iOS and browsers without native barcode scanning,
-    // we'll need to either:
-    // 1. Integrate a JavaScript barcode scanning library like QuaggaJS or ZXing
-    // 2. Capture frames and send to a server-side barcode detection service
-    // 3. Provide a manual input option
-    
-    // For now, we'll show a message to use the manual input
-    setTimeout(() => {
-      if (this.isScanning) {
-        this.isScanning = false;
-        onBarcodeDetected(null); // Indicate manual input needed
+  // Get available cameras
+  async getCameras() {
+    try {
+      const devices = await Html5Qrcode.getCameras();
+      return devices;
+    } catch (error) {
+      logger.error('Error getting cameras:', error);
+      return [];
+    }
+  }
+
+  // Start scanning
+  async startScanning(onBarcodeDetected, onError) {
+    if (this.isScanning) {
+      logger.log('Scanner already running');
+      return;
+    }
+
+    if (!this.scanner) {
+      const error = new Error('Scanner not initialized. Call init() first.');
+      logger.error(error.message);
+      if (onError) onError(error);
+      throw error;
+    }
+
+    try {
+      const cameras = await this.getCameras();
+
+      if (cameras.length === 0) {
+        throw new Error('No cameras found on device');
       }
-    }, 3000);
+
+      // Prefer back camera on mobile devices
+      const backCamera = cameras.find(camera =>
+        camera.label.toLowerCase().includes('back') ||
+        camera.label.toLowerCase().includes('rear') ||
+        camera.label.toLowerCase().includes('environment')
+      );
+
+      const cameraId = backCamera ? backCamera.id : cameras[0].id;
+
+      const config = {
+        fps: scannerConfig.fps,
+        qrbox: {
+          width: scannerConfig.qrboxWidth,
+          height: scannerConfig.qrboxHeight
+        },
+        aspectRatio: scannerConfig.aspectRatio,
+        formatsToSupport: scannerConfig.supportedFormats
+      };
+
+      await this.scanner.start(
+        cameraId,
+        config,
+        (decodedText, decodedResult) => {
+          logger.log('Barcode detected:', decodedText);
+
+          // Stop scanning after successful detection
+          this.stopScanning().catch(err => {
+            logger.error('Error stopping scanner:', err);
+          });
+
+          // Call the callback with the barcode
+          if (onBarcodeDetected) {
+            onBarcodeDetected(decodedText, decodedResult);
+          }
+        },
+        () => {
+          // Continuous scanning feedback - silently ignore
+          // This fires on every frame without a barcode detected
+        }
+      );
+
+      this.isScanning = true;
+      logger.log('Scanner started successfully');
+
+    } catch (error) {
+      logger.error('Error starting scanner:', error);
+      this.isScanning = false;
+
+      if (onError) {
+        onError(error);
+      }
+
+      throw error;
+    }
+  }
+
+  // Start scanning with environment facing camera (back camera)
+  async startScanningWithBackCamera(onBarcodeDetected, onError) {
+    if (this.isScanning) {
+      logger.log('Scanner already running');
+      return;
+    }
+
+    if (!this.scanner) {
+      const error = new Error('Scanner not initialized. Call init() first.');
+      logger.error(error.message);
+      if (onError) onError(error);
+      throw error;
+    }
+
+    try {
+      const config = {
+        fps: scannerConfig.fps,
+        qrbox: {
+          width: scannerConfig.qrboxWidth,
+          height: scannerConfig.qrboxHeight
+        },
+        aspectRatio: scannerConfig.aspectRatio
+      };
+
+      await this.scanner.start(
+        { facingMode: 'environment' },
+        config,
+        (decodedText, decodedResult) => {
+          logger.log('Barcode detected:', decodedText);
+          this.stopScanning().catch(err => {
+            logger.error('Error stopping scanner:', err);
+          });
+
+          if (onBarcodeDetected) {
+            onBarcodeDetected(decodedText, decodedResult);
+          }
+        },
+        () => {
+          // Continuous scanning feedback - silently ignore
+        }
+      );
+
+      this.isScanning = true;
+      logger.log('Scanner started with back camera');
+
+    } catch (error) {
+      logger.error('Error starting scanner:', error);
+      this.isScanning = false;
+
+      if (onError) {
+        onError(error);
+      }
+
+      throw error;
+    }
   }
 
   // Stop scanning
-  stopScanning() {
-    this.isScanning = false;
+  async stopScanning() {
+    if (!this.isScanning || !this.scanner) {
+      return;
+    }
+
+    try {
+      await this.scanner.stop();
+      this.isScanning = false;
+      this.isPaused = false;
+      logger.log('Scanner stopped');
+    } catch (error) {
+      logger.error('Error stopping scanner:', error);
+      // Don't throw, just log the error
+    }
   }
 
-  // Capture current frame from video
-  captureFrame() {
-    if (!this.videoElement || !this.canvasElement) return null;
+  // Pause scanning (keeps camera on)
+  pause() {
+    if (this.scanner && this.isScanning && !this.isPaused) {
+      try {
+        this.scanner.pause();
+        this.isPaused = true;
+        logger.log('Scanner paused');
+      } catch (error) {
+        logger.error('Error pausing scanner:', error);
+      }
+    }
+  }
 
-    const { videoWidth, videoHeight } = this.videoElement;
-    this.canvasElement.width = videoWidth;
-    this.canvasElement.height = videoHeight;
-    
-    this.canvasContext.drawImage(this.videoElement, 0, 0, videoWidth, videoHeight);
-    
-    return this.canvasElement.toDataURL('image/jpeg');
+  // Resume scanning
+  resume() {
+    if (this.scanner && this.isScanning && this.isPaused) {
+      try {
+        this.scanner.resume();
+        this.isPaused = false;
+        logger.log('Scanner resumed');
+      } catch (error) {
+        logger.error('Error resuming scanner:', error);
+      }
+    }
   }
 
   // Clean up resources
-  destroy() {
-    this.stopScanning();
-    this.videoElement = null;
-    this.canvasElement = null;
-    this.canvasContext = null;
+  async destroy() {
+    await this.stopScanning();
+
+    if (this.scanner) {
+      try {
+        await this.scanner.clear();
+        logger.log('Scanner cleared');
+      } catch (error) {
+        logger.error('Error clearing scanner:', error);
+        // Ignore cleanup errors
+      }
+      this.scanner = null;
+    }
+  }
+
+  // Check if scanner is currently active
+  isActive() {
+    return this.isScanning;
+  }
+
+  // Get scanner state
+  getState() {
+    if (!this.scanner) return 'NOT_INITIALIZED';
+    if (this.isPaused) return 'PAUSED';
+    if (this.isScanning) return 'SCANNING';
+    return 'STOPPED';
   }
 }
 
+// Export singleton instance
 const barcodeScanner = new BarcodeScanner();
 export default barcodeScanner;

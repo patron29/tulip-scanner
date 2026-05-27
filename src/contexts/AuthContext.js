@@ -1,7 +1,7 @@
-/* eslint-disable no-console */
 import React, { createContext, useState, useContext, useEffect, useCallback } from 'react';
 import authService from '../services/authService';
 import { TIER_FEATURES } from '../utils/tierConfig';
+import { logger } from '../utils/logger';
 
 const AuthContext = createContext();
 
@@ -18,8 +18,8 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // Normalize user data from backend
-  const normalizeUserData = (userData) => {
+  // Normalize user data from backend - memoized to prevent recreation
+  const normalizeUserData = useCallback((userData) => {
     if (!userData) return null;
 
     // Ensure all required fields exist with defaults
@@ -35,193 +35,215 @@ export const AuthProvider = ({ children }) => {
       subscriptionStartDate: userData.subscriptionStartDate || null,
       subscriptionEndDate: userData.subscriptionEndDate || null
     };
-  };
+  }, []);
 
   // Check for saved user session
   useEffect(() => {
     const checkSession = async () => {
       try {
-        const savedUser = localStorage.getItem('tulip_user');
-        const savedToken = localStorage.getItem('tulip_token');
-        
-        if (savedUser && savedToken) {
-          const userData = JSON.parse(savedUser);
-          const normalized = normalizeUserData(userData);
-          
-          // Validate token
-          if (authService.validateToken(savedToken)) {
-            // Check if month has passed and reset scans
-            const lastReset = new Date(normalized.lastResetDate);
-            const now = new Date();
-            
-            if (now.getMonth() !== lastReset.getMonth() || now.getFullYear() !== lastReset.getFullYear()) {
-              normalized.scansThisMonth = 0;
-              
-              const tierFeature = TIER_FEATURES[normalized.tier];
-              if (tierFeature) {
-                normalized.scansRemaining = tierFeature.scansPerMonth === 'Unlimited'
-                  ? Infinity 
-                  : tierFeature.scansPerMonth;
-              } else {
-                normalized.scansRemaining = 5; // Default to free tier
-              }
-              
-              normalized.lastResetDate = now.toISOString();
-              
-              // Update localStorage
-              localStorage.setItem('tulip_user', JSON.stringify(normalized));
+        // Use authService.getStoredUser() instead of direct localStorage access
+        const savedUser = authService.getStoredUser();
+        const hasToken = authService.validateToken(); // No parameter needed
+
+        if (savedUser && hasToken) {
+          const normalized = normalizeUserData(savedUser);
+
+          // Check if month has passed and reset scans
+          const lastReset = new Date(normalized.lastResetDate);
+          const now = new Date();
+
+          if (now.getMonth() !== lastReset.getMonth() || now.getFullYear() !== lastReset.getFullYear()) {
+            normalized.scansThisMonth = 0;
+
+            const tierFeature = TIER_FEATURES[normalized.tier];
+            if (tierFeature) {
+              normalized.scansRemaining = tierFeature.scansPerMonth === 'Unlimited'
+                ? Infinity
+                : tierFeature.scansPerMonth;
+            } else {
+              normalized.scansRemaining = 5; // Default to free tier
             }
-            
-            setUser(normalized);
-          } else {
-            // Invalid token, clear session
-            localStorage.removeItem('tulip_user');
-            localStorage.removeItem('tulip_token');
+
+            normalized.lastResetDate = now.toISOString();
+
+            // Update localStorage via safe method with quota handling
+            try {
+              localStorage.setItem('user', JSON.stringify(normalized));
+            } catch (storageErr) {
+              // Handle quota exceeded error
+              if (storageErr.name === 'QuotaExceededError' || storageErr.code === 22) {
+                logger.warn('localStorage quota exceeded, attempting cleanup');
+                // Try to clear old data and retry
+                try {
+                  localStorage.removeItem('tulip_saved_products');
+                  localStorage.setItem('user', JSON.stringify(normalized));
+                } catch (retryErr) {
+                  logger.error('Failed to save user after cleanup:', retryErr);
+                }
+              } else {
+                logger.warn('Failed to update user in localStorage:', storageErr);
+              }
+            }
           }
+
+          setUser(normalized);
+        } else {
+          // Invalid/missing token, clear session
+          authService.logout();
         }
       } catch (err) {
-        console.error('Session check error:', err);
+        logger.error('Session check error:', err);
         // Clear potentially corrupted data
-        localStorage.removeItem('tulip_user');
-        localStorage.removeItem('tulip_token');
+        try {
+          authService.logout();
+        } catch (logoutErr) {
+          logger.error('Error during logout:', logoutErr);
+        }
       } finally {
         setLoading(false);
       }
     };
 
     checkSession();
-  }, []);
+  }, [normalizeUserData]);
 
   // Register new user
   const register = useCallback(async (email, password, name) => {
     setError(null);
     setLoading(true);
-    
+
     try {
       const response = await authService.register(email, password, name);
-      console.log('Register response:', response);
-      
+      logger.log('Register response:', response);
+
       // response should be { token, user }
       const normalizedUser = normalizeUserData(response.user);
-      
+
       setUser(normalizedUser);
-      localStorage.setItem('tulip_user', JSON.stringify(normalizedUser));
-      localStorage.setItem('tulip_token', response.token);
-      
+      // authService already stored to localStorage with correct keys
+
       return { success: true, user: normalizedUser };
     } catch (err) {
-      console.error('Register error:', err);
+      logger.error('Register error:', err);
       setError(err.message);
       return { success: false, error: err.message };
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [normalizeUserData]);
 
   // Login user
   const login = useCallback(async (email, password) => {
     setError(null);
     setLoading(true);
-    
+
     try {
       const response = await authService.login(email, password);
-      console.log('Login response:', response);
-      
+      logger.log('Login response:', response);
+
       // response should be { token, user }
       const normalizedUser = normalizeUserData(response.user);
-      
+
       setUser(normalizedUser);
-      localStorage.setItem('tulip_user', JSON.stringify(normalizedUser));
-      localStorage.setItem('tulip_token', response.token);
-      
+      // authService already stored to localStorage with correct keys
+
       return { success: true, user: normalizedUser };
     } catch (err) {
-      console.error('Login error:', err);
+      logger.error('Login error:', err);
       setError(err.message);
       return { success: false, error: err.message };
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [normalizeUserData]);
 
-  // Social login
+  // Social login - Demo implementation for testing
   const socialLogin = useCallback(async (provider) => {
     setError(null);
     setLoading(true);
-    
+
     try {
-      // Mock social login data
+      // Generate unique test email based on timestamp
+      const timestamp = Date.now();
       const profileData = {
-        email: provider === 'google' ? 'user@gmail.com' : 'user@icloud.com',
-        name: provider === 'google' ? 'Google User' : 'Apple User',
-        id: provider === 'google' ? 'google_123' : 'apple_123'
+        email: provider === 'google'
+          ? `test.google.${timestamp}@example.com`
+          : `test.apple.${timestamp}@example.com`,
+        name: provider === 'google' ? 'Google Test User' : 'Apple Test User',
+        id: provider === 'google' ? `google_${timestamp}` : `apple_${timestamp}`
       };
-      
+
+      logger.log(`Attempting ${provider} login with:`, profileData);
+
       const response = await authService.socialLogin(provider, profileData);
-      console.log('Social login response:', response);
-      
+      logger.log('Social login response:', response);
+
       // response should be { token, user }
       const normalizedUser = normalizeUserData(response.user);
-      
+
       setUser(normalizedUser);
-      localStorage.setItem('tulip_user', JSON.stringify(normalizedUser));
-      localStorage.setItem('tulip_token', response.token);
-      
+      // authService already stored to localStorage with correct keys
+
       return { success: true, user: normalizedUser };
     } catch (err) {
-      console.error('Social login error:', err);
+      logger.error('Social login error:', err);
       setError(err.message);
       return { success: false, error: err.message };
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [normalizeUserData]);
 
   // Logout user
   const logout = useCallback(() => {
     authService.logout();
     setUser(null);
     setError(null);
-    localStorage.removeItem('tulip_user');
-    localStorage.removeItem('tulip_token');
+
     // Clear all app data
-    localStorage.removeItem('tulipSettings');
-    // Clear rate limiting data
-    Object.keys(localStorage).forEach(key => {
-      if (key.startsWith('rateLimit_')) {
-        localStorage.removeItem(key);
-      }
-    });
+    try {
+      localStorage.removeItem('tulipSettings');
+      localStorage.removeItem('tulip_saved_products');
+
+      // Clear rate limiting data
+      Object.keys(localStorage).forEach(key => {
+        if (key.startsWith('rateLimit_')) {
+          localStorage.removeItem(key);
+        }
+      });
+    } catch (err) {
+      logger.error('Error clearing localStorage during logout:', err);
+    }
   }, []);
 
   // Upgrade user tier
   const upgradeTier = useCallback(async (newTier) => {
     if (!user) return { success: false, error: 'User not logged in' };
-    
+
     setError(null);
     setLoading(true);
-    
+
     try {
       const updatedUserData = await authService.updateUserTier(newTier);
       const normalizedUser = normalizeUserData(updatedUserData);
-      
+
       setUser(normalizedUser);
-      localStorage.setItem('tulip_user', JSON.stringify(normalizedUser));
-      
+      // authService already updated localStorage
+
       return { success: true, user: normalizedUser };
     } catch (err) {
-      console.error('Upgrade error:', err);
+      logger.error('Upgrade error:', err);
       setError(err.message);
       return { success: false, error: err.message };
     } finally {
       setLoading(false);
     }
-  }, [user]);
+  }, [user, normalizeUserData]);
 
   // Decrement scans
   const decrementScans = useCallback(() => {
     if (!user) return;
-    
+
     if (user.scansRemaining > 0 && user.scansRemaining !== Infinity) {
       const updatedUser = {
         ...user,
@@ -229,7 +251,36 @@ export const AuthProvider = ({ children }) => {
         scansThisMonth: user.scansThisMonth + 1
       };
       setUser(updatedUser);
-      localStorage.setItem('tulip_user', JSON.stringify(updatedUser));
+
+      try {
+        localStorage.setItem('user', JSON.stringify(updatedUser));
+      } catch (err) {
+        // Handle quota exceeded error
+        if (err.name === 'QuotaExceededError' || err.code === 22) {
+          logger.warn('localStorage quota exceeded during scan decrement');
+          // Don't fail silently - the state is updated even if storage fails
+        } else {
+          logger.error('Error saving scan count to localStorage:', err);
+        }
+      }
+    }
+  }, [user]);
+
+  // Sync scans from backend response (to keep frontend in sync with backend)
+  const syncScans = useCallback((scansRemaining, scansThisMonth) => {
+    if (!user || scansRemaining === undefined) return;
+
+    const updatedUser = {
+      ...user,
+      scansRemaining: scansRemaining,
+      scansThisMonth: scansThisMonth ?? user.scansThisMonth
+    };
+    setUser(updatedUser);
+
+    try {
+      localStorage.setItem('user', JSON.stringify(updatedUser));
+    } catch (err) {
+      logger.warn('Error syncing scans to localStorage:', err);
     }
   }, [user]);
 
@@ -237,7 +288,7 @@ export const AuthProvider = ({ children }) => {
   const resetPassword = useCallback(async (email) => {
     setError(null);
     setLoading(true);
-    
+
     try {
       const result = await authService.resetPassword(email);
       return { success: true, message: result.message };
@@ -264,6 +315,7 @@ export const AuthProvider = ({ children }) => {
     logout,
     upgradeTier,
     decrementScans,
+    syncScans,
     resetPassword,
     clearError
   };

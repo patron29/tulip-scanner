@@ -1,5 +1,5 @@
 import React, { useState, useCallback } from 'react';
-import { Mail, Lock, Loader, Eye, EyeOff, AlertCircle } from 'lucide-react';
+import { Mail, Lock, Loader, Eye, EyeOff, AlertCircle, X } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { ValidationRules } from '../utils/validation';
 import TulipLogo from './TulipLogo';
@@ -69,11 +69,16 @@ const LoginScreen = ({ onClose }) => {
   // Handle form submission
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
+
+    // Prevent double submission
+    if (loading || socialLoading) {
+      return;
+    }
+
     if (!validateForm()) {
       return;
     }
-    
+
     setLoading(true);
     clearError();
     
@@ -91,7 +96,16 @@ const LoginScreen = ({ onClose }) => {
         setErrors({ submit: result.error });
       }
     } catch (err) {
-      setErrors({ submit: 'An unexpected error occurred. Please try again.' });
+      // Preserve error context when possible
+      const errorMessage = err.message || 'An unexpected error occurred. Please try again.';
+      // Map common error patterns to user-friendly messages
+      if (errorMessage.includes('network') || errorMessage.includes('Network') || errorMessage === 'Failed to fetch') {
+        setErrors({ submit: 'Network error. Please check your internet connection.' });
+      } else if (errorMessage.includes('timeout') || errorMessage.includes('Timeout')) {
+        setErrors({ submit: 'Request timed out. Please try again.' });
+      } else {
+        setErrors({ submit: errorMessage });
+      }
     } finally {
       setLoading(false);
     }
@@ -99,9 +113,14 @@ const LoginScreen = ({ onClose }) => {
 
   // Handle social sign in
   const handleSocialSignIn = async (provider) => {
+    // Prevent double submission
+    if (loading || socialLoading) {
+      return;
+    }
+
     setSocialLoading(true);
     clearError();
-    
+
     try {
       const result = await socialLogin(provider);
       if (result.success) {
@@ -110,7 +129,13 @@ const LoginScreen = ({ onClose }) => {
         setErrors({ submit: result.error });
       }
     } catch (err) {
-      setErrors({ submit: 'Social login failed. Please try again.' });
+      // Preserve error context when possible
+      const errorMessage = err.message || 'Social login failed. Please try again.';
+      if (errorMessage.includes('network') || errorMessage.includes('Network') || errorMessage === 'Failed to fetch') {
+        setErrors({ submit: 'Network error. Please check your internet connection.' });
+      } else {
+        setErrors({ submit: errorMessage });
+      }
     } finally {
       setSocialLoading(false);
     }
@@ -429,10 +454,10 @@ const LoginScreen = ({ onClose }) => {
 
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 text-xl"
+          className="absolute top-4 right-4 text-gray-400 hover:text-gray-600"
           aria-label="Close dialog"
         >
-          ✕
+          <X size={24} />
         </button>
       </div>
 

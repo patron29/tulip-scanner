@@ -1,6 +1,7 @@
 import React from 'react';
-import { Search, Loader, Star } from 'lucide-react';
+import { Search, Loader, Star, Tag } from 'lucide-react';
 import { applyCouponToPrice } from '../utils/helpers';
+import RetailerLogo from './icons/RetailerLogo';
 
 const PriceComparison = ({ 
   priceComparison, 
@@ -55,7 +56,9 @@ const PriceComparison = ({
               <div key={idx} className="bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors">
                 <div className="flex items-center justify-between p-4">
                   <div className="flex items-center gap-3">
-                    <span className="text-2xl font-bold text-gray-400">{retailer.logo}</span>
+                    <div className="p-2 bg-white rounded-lg border border-gray-200">
+                      <RetailerLogo retailer={retailer} size={28} />
+                    </div>
                     <div>
                       <p className="font-medium">{retailer.name}</p>
                       <p className="text-sm text-gray-600">{retailer.shipping}</p>
@@ -89,9 +92,10 @@ const PriceComparison = ({
                 <div className="border-t px-4 py-3 bg-purple-50">
                   <button
                     onClick={() => fetchCoupons(productName, productBrand, retailer.name)}
-                    className="text-sm text-purple-700 font-medium hover:text-purple-800"
+                    className="text-sm text-purple-700 font-medium hover:text-purple-800 flex items-center gap-2"
                   >
-                    🎟️ View available coupons
+                    <Tag size={14} />
+                    View available coupons
                   </button>
                 </div>
               </div>

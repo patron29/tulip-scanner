@@ -1,5 +1,50 @@
 // Scan Service - Connects to Backend API
-const API_BASE_URL = 'http://localhost:5001/api';
+import { config } from '../utils/config';
+import { logger } from '../utils/logger';
+import { sanitizeBarcode, sanitizeString } from '../utils/sanitize';
+
+const API_BASE_URL = config.apiUrl;
+
+// Network timeout for fetch requests (30 seconds)
+const FETCH_TIMEOUT = 30000;
+
+// Fetch with timeout
+const fetchWithTimeout = async (url, options = {}, timeout = FETCH_TIMEOUT) => {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeout);
+
+  try {
+    const response = await fetch(url, {
+      ...options,
+      signal: controller.signal
+    });
+    clearTimeout(timeoutId);
+    return response;
+  } catch (error) {
+    clearTimeout(timeoutId);
+    if (error.name === 'AbortError') {
+      throw new Error('Request timeout - please check your internet connection');
+    }
+    throw error;
+  }
+};
+
+// Handle network errors
+const handleNetworkError = (error) => {
+  if (!navigator.onLine) {
+    return 'No internet connection. Please check your network.';
+  }
+
+  if (error.message?.includes('timeout')) {
+    return 'Request timeout - please try again';
+  }
+
+  if (error.message?.includes('Failed to fetch')) {
+    return 'Unable to connect to server. Please try again later.';
+  }
+
+  return error.message || 'An unexpected error occurred';
+};
 
 export const scanService = {
   // Record a new scan
@@ -11,15 +56,28 @@ export const scanService = {
         throw new Error('No token found. Please login.');
       }
 
-      const response = await fetch(`${API_BASE_URL}/scans`, {
+      // Sanitize inputs
+      const sanitizedBarcode = sanitizeBarcode(barcode);
+      const sanitizedProductName = sanitizeString(productName);
+
+      // Validate inputs
+      if (!sanitizedBarcode) {
+        throw new Error('Invalid barcode');
+      }
+
+      if (!sanitizedProductName) {
+        throw new Error('Invalid product name');
+      }
+
+      const response = await fetchWithTimeout(`${API_BASE_URL}/scans`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`,
         },
         body: JSON.stringify({
-          barcode,
-          productName,
+          barcode: sanitizedBarcode,
+          productName: sanitizedProductName,
           prices
         }),
       });
@@ -32,8 +90,8 @@ export const scanService = {
 
       return data.data;
     } catch (error) {
-      console.error('Record scan error:', error);
-      throw error;
+      logger.error('Record scan error:', error);
+      throw new Error(handleNetworkError(error));
     }
   },
 
@@ -46,7 +104,7 @@ export const scanService = {
         throw new Error('No token found. Please login.');
       }
 
-      const response = await fetch(`${API_BASE_URL}/scans/history`, {
+      const response = await fetchWithTimeout(`${API_BASE_URL}/scans/history`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
@@ -62,8 +120,8 @@ export const scanService = {
 
       return data.data;
     } catch (error) {
-      console.error('Get scan history error:', error);
-      throw error;
+      logger.error('Get scan history error:', error);
+      throw new Error(handleNetworkError(error));
     }
   },
 };

@@ -1,17 +1,17 @@
-import React, { useState } from 'react';
-import { Camera, Package, Loader, Crown, AlertCircle, Search } from 'lucide-react';
-import { getProductEmoji } from '../utils/helpers';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { Camera, Package, Loader, Crown, AlertCircle, Search, Star } from 'lucide-react';
 import { formatProductName, truncateText } from '../utils/textUtils';
 import TulipLogo from './TulipLogo';
+import ProductIcon from './icons/ProductIcon';
 
-const HomeScreen = ({ 
-  setCurrentScreen, 
-  manualBarcode, 
-  setManualBarcode, 
-  searchByBarcode, 
-  isLoading, 
-  error, 
-  savedProducts, 
+const HomeScreen = ({
+  setCurrentScreen,
+  manualBarcode,
+  setManualBarcode,
+  searchByBarcode,
+  isLoading,
+  error,
+  savedProducts,
   setScannedProduct,
   user,
   remainingScans,
@@ -19,13 +19,41 @@ const HomeScreen = ({
   compactView = false
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
-  
-  // Filter saved products based on search query
-  const filteredProducts = savedProducts.filter(product => 
-    product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    product.brand.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    product.category.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
+  const debounceTimeoutRef = useRef(null);
+
+  // Debounce search query to prevent excessive filtering on every keystroke
+  useEffect(() => {
+    // Clear existing timeout
+    if (debounceTimeoutRef.current) {
+      clearTimeout(debounceTimeoutRef.current);
+    }
+
+    // Set new timeout for debounced update
+    debounceTimeoutRef.current = setTimeout(() => {
+      setDebouncedSearchQuery(searchQuery);
+    }, 300); // 300ms debounce delay
+
+    // Cleanup on unmount or when searchQuery changes
+    return () => {
+      if (debounceTimeoutRef.current) {
+        clearTimeout(debounceTimeoutRef.current);
+      }
+    };
+  }, [searchQuery]);
+
+  // Filter saved products based on debounced search query - memoized for performance
+  const filteredProducts = useMemo(() => {
+    if (!debouncedSearchQuery.trim()) {
+      return savedProducts;
+    }
+    const query = debouncedSearchQuery.toLowerCase();
+    return savedProducts.filter(product =>
+      product.name?.toLowerCase().includes(query) ||
+      product.brand?.toLowerCase().includes(query) ||
+      product.category?.toLowerCase().includes(query)
+    );
+  }, [savedProducts, debouncedSearchQuery]);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-pink-50 via-yellow-50 to-green-50 p-4">
@@ -156,7 +184,7 @@ const HomeScreen = ({
               <p className="text-red-500 text-sm mt-2 text-center">{error}</p>
             )}
             <p className="text-xs text-gray-500 mt-2 text-center">
-              Try: 0885909950805 (MacBook) or 0195678901234 (Yoga Mat)
+              Enter any UPC/EAN barcode (8-14 digits) to search
             </p>
           </div>
         </div>
@@ -203,7 +231,9 @@ const HomeScreen = ({
                   }}
                   className={`flex items-center gap-3 ${compactView ? 'p-2' : 'p-3'} bg-gray-50 rounded-lg cursor-pointer hover:bg-gray-100 transition-colors`}
                 >
-                  <div className={compactView ? 'text-2xl' : 'text-3xl'}>{getProductEmoji(product.category)}</div>
+                  <div className={`${compactView ? 'p-2' : 'p-3'} bg-purple-100 rounded-lg`}>
+                    <ProductIcon category={product.category} size={compactView ? 20 : 24} className="text-purple-600" />
+                  </div>
                   <div className="flex-1 min-w-0">
                     <p className={`font-medium text-gray-800 ${compactView ? 'text-sm' : ''} truncate`}>
                       {formatProductName(product.name, product.brand, compactView ? 30 : 40)}
@@ -214,7 +244,8 @@ const HomeScreen = ({
                   </div>
                   <div className="text-right flex-shrink-0">
                     <div className="flex items-center gap-1">
-                      <span className={`font-medium ${compactView ? 'text-xs' : 'text-sm'}`}>⭐ {product.rating}</span>
+                      <Star size={compactView ? 12 : 14} className="text-yellow-500 fill-current" />
+                      <span className={`font-medium ${compactView ? 'text-xs' : 'text-sm'}`}>{product.rating}</span>
                     </div>
                   </div>
                 </div>
@@ -235,7 +266,10 @@ const HomeScreen = ({
         {/* Tier Benefits Card - Centered */}
         {user && user.tier === 'free' && (
           <div className="mt-6 bg-gradient-to-r from-pink-500 to-purple-600 rounded-2xl p-6 text-white text-center">
-            <h3 className="text-lg font-semibold mb-2">🌷 Bloom with Premium</h3>
+            <h3 className="text-lg font-semibold mb-2 flex items-center justify-center gap-2">
+              <Crown size={20} />
+              Bloom with Premium
+            </h3>
             <p className="text-sm opacity-90 mb-4">
               Upgrade to get unlimited scans, access to coupons, and full price comparisons!
             </p>

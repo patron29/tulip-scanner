@@ -61,13 +61,10 @@ export const ValidationRules = {
           errors.push('Barcode must contain only numbers');
         }
         
-        // Basic checksum validation for common barcode formats
-        if (cleanBarcode.length === 12 || cleanBarcode.length === 13) {
-          // UPC/EAN checksum validation
-          if (!ValidationRules.validateUPCChecksum(cleanBarcode)) {
-            errors.push('Invalid barcode checksum');
-          }
-        }
+        // Note: We skip checksum validation here since:
+        // 1. Not all barcodes follow UPC/EAN checksum rules
+        // 2. The backend APIs will validate and find products
+        // 3. Some valid products use non-standard barcode formats
       }
       
       return {

@@ -7,13 +7,14 @@ module.exports = function(app) {
     res.setHeader('ngrok-skip-browser-warning', 'true');
     next();
   });
-  
-  // If you need to proxy API calls
+
+  // Proxy API calls to the backend server (HTTPS)
   app.use(
     '/api',
     createProxyMiddleware({
-      target: 'http://localhost:3000',
+      target: 'https://localhost:5001',
       changeOrigin: true,
+      secure: false, // Allow self-signed certificates
       headers: {
         'ngrok-skip-browser-warning': 'true'
       }

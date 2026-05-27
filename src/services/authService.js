@@ -1,87 +1,126 @@
-/* eslint-disable no-console */
 // Authentication Service - Connects to Backend API
-const API_BASE_URL = 'http://localhost:5001/api';
+import { config } from '../utils/config';
+import { logger } from '../utils/logger';
+import { sanitizeEmail, sanitizeString } from '../utils/sanitize';
+import { ValidationRules } from '../utils/validation';
 
-// Validate email format
-const validateEmail = (email) => {
-  const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  return re.test(email);
-};
+const API_BASE_URL = config.apiUrl;
 
-// Validate password strength
-const validatePassword = (password) => {
-  const errors = [];
-  
-  if (password.length < 8) {
-    errors.push('Password must be at least 8 characters');
+// Network timeout for fetch requests (30 seconds)
+const FETCH_TIMEOUT = 30000;
+
+// Fetch with timeout
+const fetchWithTimeout = async (url, options = {}, timeout = FETCH_TIMEOUT) => {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeout);
+
+  try {
+    const response = await fetch(url, {
+      ...options,
+      signal: controller.signal
+    });
+    clearTimeout(timeoutId);
+    return response;
+  } catch (error) {
+    clearTimeout(timeoutId);
+    if (error.name === 'AbortError') {
+      throw new Error('Request timeout - please check your internet connection');
+    }
+    throw error;
   }
-  
-  return {
-    isValid: errors.length === 0,
-    errors
-  };
 };
 
-// Validate and normalize user data
+// Handle network errors
+const handleNetworkError = (error) => {
+  if (!navigator.onLine) {
+    return 'No internet connection. Please check your network.';
+  }
+
+  if (error.message?.includes('timeout')) {
+    return 'Request timeout - please try again';
+  }
+
+  if (error.message?.includes('Failed to fetch')) {
+    return 'Unable to connect to server. Please try again later.';
+  }
+
+  return error.message || 'An unexpected error occurred';
+};
+
+// Validate and normalize user data (returns a new object to avoid mutation)
 const validateUserData = (user) => {
   if (!user) {
-    console.error('No user data received from backend');
+    logger.error('No user data received from backend');
     return null;
   }
 
+  // Create a new object to avoid mutating the original
+  const validatedUser = { ...user };
+
   // Ensure tier is valid
   const validTiers = ['free', 'basic', 'premium'];
-  if (!user.tier || !validTiers.includes(user.tier)) {
-    console.warn('Invalid or missing tier, defaulting to free:', user.tier);
-    user.tier = 'free';
+  if (!validatedUser.tier || !validTiers.includes(validatedUser.tier)) {
+    logger.warn('Invalid or missing tier, defaulting to free:', validatedUser.tier);
+    validatedUser.tier = 'free';
   }
 
   // Ensure scansRemaining exists
-  if (user.scansRemaining === undefined || user.scansRemaining === null) {
-    console.warn('Missing scansRemaining, setting default');
-    user.scansRemaining = user.tier === 'premium' ? 'unlimited' : 5;
+  if (validatedUser.scansRemaining === undefined || validatedUser.scansRemaining === null) {
+    logger.warn('Missing scansRemaining, setting default');
+    validatedUser.scansRemaining = validatedUser.tier === 'premium' ? 'unlimited' : 5;
   }
 
   // Ensure all required fields exist
-  if (!user.id && !user._id) {
-    console.error('User missing ID field');
+  if (!validatedUser.id && !validatedUser._id) {
+    logger.error('User missing ID field');
   }
-  if (!user.email) {
-    console.error('User missing email field');
+  if (!validatedUser.email) {
+    logger.error('User missing email field');
   }
-  if (!user.name) {
-    console.warn('User missing name field');
-    user.name = 'User';
+  if (!validatedUser.name) {
+    logger.warn('User missing name field');
+    validatedUser.name = 'User';
   }
 
-  return user;
+  return validatedUser;
 };
 
 export const authService = {
   // Register new user (alias for 'signup')
   register: async (email, password, name) => {
-    if (!validateEmail(email)) {
-      throw new Error('Invalid email format');
+    // Sanitize inputs
+    const sanitizedEmail = sanitizeEmail(email);
+    const sanitizedName = sanitizeString(name);
+
+    // Validate email
+    const emailValidation = ValidationRules.validateEmail(sanitizedEmail);
+    if (!emailValidation.isValid) {
+      throw new Error(emailValidation.errors[0]);
     }
 
-    const passwordValidation = validatePassword(password);
+    // Validate password
+    const passwordValidation = ValidationRules.validatePassword(password);
     if (!passwordValidation.isValid) {
-      throw new Error(passwordValidation.errors.join(', '));
+      throw new Error(passwordValidation.errors[0]);
     }
 
     try {
-      console.log('Sending signup request to backend...');
-      
-      const response = await fetch(`${API_BASE_URL}/auth/signup`, {
+      logger.log('Sending signup request to backend...');
+
+      const response = await fetchWithTimeout(API_BASE_URL + '/auth/signup', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ email, password, name }),
+        body: JSON.stringify({
+          email: emailValidation.cleanValue,
+          password,
+          name: sanitizedName
+        }),
       });
 
       const data = await response.json();
-      console.log('Backend signup response:', data);
+      logger.log('Backend signup response:', data);
 
       if (!response.ok) {
         throw new Error(data.message || 'Registration failed');
@@ -89,7 +128,7 @@ export const authService = {
 
       // Validate and normalize user data
       const validatedUser = validateUserData(data.data.user);
-      
+
       if (!validatedUser) {
         throw new Error('Invalid user data received from backend');
       }
@@ -98,37 +137,45 @@ export const authService = {
       if (data.data.token) {
         localStorage.setItem('token', data.data.token);
         localStorage.setItem('user', JSON.stringify(validatedUser));
-        console.log('User data stored successfully:', validatedUser);
+        logger.log('User data stored successfully:', validatedUser);
       } else {
         throw new Error('No token received from backend');
       }
 
       return { token: data.data.token, user: validatedUser };
     } catch (error) {
-      console.error('Registration error:', error);
-      throw error;
+      logger.error('Registration error:', error);
+      throw new Error(handleNetworkError(error));
     }
   },
 
   // Login user
   login: async (email, password) => {
-    if (!validateEmail(email)) {
-      throw new Error('Invalid email format');
+    // Sanitize inputs
+    const sanitizedEmail = sanitizeEmail(email);
+
+    // Validate email
+    const emailValidation = ValidationRules.validateEmail(sanitizedEmail);
+    if (!emailValidation.isValid) {
+      throw new Error(emailValidation.errors[0]);
     }
 
     try {
-      console.log('Sending login request to backend...');
-      
-      const response = await fetch(`${API_BASE_URL}/auth/login`, {
+      logger.log('Sending login request to backend...');
+
+      const response = await fetchWithTimeout(API_BASE_URL + '/auth/login', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({
+          email: emailValidation.cleanValue,
+          password
+        }),
       });
 
       const data = await response.json();
-      console.log('Backend login response:', data);
+      logger.log('Backend login response:', data);
 
       if (!response.ok) {
         throw new Error(data.message || 'Login failed');
@@ -136,7 +183,7 @@ export const authService = {
 
       // Validate and normalize user data
       const validatedUser = validateUserData(data.data.user);
-      
+
       if (!validatedUser) {
         throw new Error('Invalid user data received from backend');
       }
@@ -145,15 +192,15 @@ export const authService = {
       if (data.data.token) {
         localStorage.setItem('token', data.data.token);
         localStorage.setItem('user', JSON.stringify(validatedUser));
-        console.log('User data stored successfully:', validatedUser);
+        logger.log('User data stored successfully:', validatedUser);
       } else {
         throw new Error('No token received from backend');
       }
 
       return { token: data.data.token, user: validatedUser };
     } catch (error) {
-      console.error('Login error:', error);
-      throw error;
+      logger.error('Login error:', error);
+      throw new Error(handleNetworkError(error));
     }
   },
 
@@ -164,26 +211,26 @@ export const authService = {
       let body;
 
       if (provider === 'google') {
-        endpoint = `${API_BASE_URL}/auth/google`;
+        endpoint = API_BASE_URL + '/auth/google';
         body = {
           googleId: profileData.id || profileData.sub,
-          email: profileData.email,
-          name: profileData.name
+          email: sanitizeEmail(profileData.email),
+          name: sanitizeString(profileData.name)
         };
       } else if (provider === 'apple') {
-        endpoint = `${API_BASE_URL}/auth/apple`;
+        endpoint = API_BASE_URL + '/auth/apple';
         body = {
           appleId: profileData.id || profileData.sub,
-          email: profileData.email,
-          name: profileData.name
+          email: sanitizeEmail(profileData.email),
+          name: sanitizeString(profileData.name)
         };
       } else {
         throw new Error('Unsupported provider');
       }
 
-      console.log(`Sending ${provider} login request to backend...`);
+      logger.log('Sending ' + provider + ' login request to backend...');
 
-      const response = await fetch(endpoint, {
+      const response = await fetchWithTimeout(endpoint, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -192,7 +239,7 @@ export const authService = {
       });
 
       const data = await response.json();
-      console.log(`Backend ${provider} login response:`, data);
+      logger.log('Backend ' + provider + ' login response:', data);
 
       if (!response.ok) {
         throw new Error(data.message || 'Social login failed');
@@ -200,7 +247,7 @@ export const authService = {
 
       // Validate and normalize user data
       const validatedUser = validateUserData(data.data.user);
-      
+
       if (!validatedUser) {
         throw new Error('Invalid user data received from backend');
       }
@@ -209,15 +256,15 @@ export const authService = {
       if (data.data.token) {
         localStorage.setItem('token', data.data.token);
         localStorage.setItem('user', JSON.stringify(validatedUser));
-        console.log('User data stored successfully:', validatedUser);
+        logger.log('User data stored successfully:', validatedUser);
       } else {
         throw new Error('No token received from backend');
       }
 
       return { token: data.data.token, user: validatedUser };
     } catch (error) {
-      console.error('Social login error:', error);
-      throw error;
+      logger.error('Social login error:', error);
+      throw new Error(handleNetworkError(error));
     }
   },
 
@@ -230,11 +277,11 @@ export const authService = {
         throw new Error('No token found');
       }
 
-      const response = await fetch(`${API_BASE_URL}/auth/me`, {
+      const response = await fetchWithTimeout(API_BASE_URL + '/auth/me', {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`,
+          'Authorization': 'Bearer ' + token,
         },
       });
 
@@ -250,7 +297,7 @@ export const authService = {
 
       // Validate and normalize user data
       const validatedUser = validateUserData(data.data.user);
-      
+
       if (!validatedUser) {
         throw new Error('Invalid user data received from backend');
       }
@@ -260,8 +307,8 @@ export const authService = {
 
       return validatedUser;
     } catch (error) {
-      console.error('Get current user error:', error);
-      throw error;
+      logger.error('Get current user error:', error);
+      throw new Error(handleNetworkError(error));
     }
   },
 
@@ -274,11 +321,11 @@ export const authService = {
         throw new Error('No token found');
       }
 
-      const response = await fetch(`${API_BASE_URL}/auth/upgrade`, {
+      const response = await fetchWithTimeout(API_BASE_URL + '/auth/upgrade', {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`,
+          'Authorization': 'Bearer ' + token,
         },
         body: JSON.stringify({ tier: newTier }),
       });
@@ -291,7 +338,7 @@ export const authService = {
 
       // Validate and normalize user data
       const validatedUser = validateUserData(data.data.user);
-      
+
       if (!validatedUser) {
         throw new Error('Invalid user data received from backend');
       }
@@ -301,8 +348,8 @@ export const authService = {
 
       return validatedUser;
     } catch (error) {
-      console.error('Upgrade error:', error);
-      throw error;
+      logger.error('Upgrade error:', error);
+      throw new Error(handleNetworkError(error));
     }
   },
 
@@ -316,7 +363,7 @@ export const authService = {
   logout: () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
-    console.log('User logged out, cleared localStorage');
+    logger.log('User logged out, cleared localStorage');
     return true;
   },
 
@@ -329,12 +376,12 @@ export const authService = {
   getStoredUser: () => {
     const user = localStorage.getItem('user');
     if (!user) return null;
-    
+
     try {
       const parsedUser = JSON.parse(user);
       return validateUserData(parsedUser);
     } catch (error) {
-      console.error('Error parsing stored user data:', error);
+      logger.error('Error parsing stored user data:', error);
       return null;
     }
   },

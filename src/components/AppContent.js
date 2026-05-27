@@ -7,6 +7,7 @@ import { checkFeatureAccess, getRemainingScans, TIER_FEATURES } from '../utils/t
 import { ValidationRules } from '../utils/validation';
 import { Loader } from 'lucide-react';
 import PullToRefresh from './PullToRefresh';
+import { logger } from '../utils/logger';
 
 // Lazy load screens
 const HomeScreen = lazy(() => import('./HomeScreen'));
@@ -27,7 +28,7 @@ const ScreenLoader = () => (
 );
 
 const AppContent = ({ onShowLogin, currentScreen, setCurrentScreen, showUpgrade, setShowUpgrade }) => {
-  const { user, decrementScans, upgradeTier } = useAuth();
+  const { user, decrementScans, syncScans, upgradeTier } = useAuth();
   
   // Remove local currentScreen state since we're getting it from props
   const [showTerms, setShowTerms] = useState(false);
@@ -48,29 +49,52 @@ const AppContent = ({ onShowLogin, currentScreen, setCurrentScreen, showUpgrade,
   
   // Load settings from localStorage
   const [appSettings, setAppSettings] = useState(() => {
-    const savedSettings = localStorage.getItem('tulipSettings');
-    return savedSettings ? JSON.parse(savedSettings) : {
-      notifications: {
-        priceAlerts: false,
-        scanReminders: true,
-        promotions: false,
-        appUpdates: true
-      },
-      privacy: {
-        shareAnalytics: true,
-        personalizedAds: false,
-        locationServices: true
-      },
-      display: {
-        darkMode: false,
-        compactView: false,
-        showPrices: true
-      }
-    };
+    try {
+      const savedSettings = localStorage.getItem('tulipSettings');
+      return savedSettings ? JSON.parse(savedSettings) : {
+        notifications: {
+          priceAlerts: false,
+          scanReminders: true,
+          promotions: false,
+          appUpdates: true
+        },
+        privacy: {
+          shareAnalytics: true,
+          personalizedAds: false,
+          locationServices: true
+        },
+        display: {
+          darkMode: false,
+          compactView: false,
+          showPrices: true
+        }
+      };
+    } catch (err) {
+      logger.error('Failed to load settings from localStorage:', err);
+      return {
+        notifications: {
+          priceAlerts: false,
+          scanReminders: true,
+          promotions: false,
+          appUpdates: true
+        },
+        privacy: {
+          shareAnalytics: true,
+          personalizedAds: false,
+          locationServices: true
+        },
+        display: {
+          darkMode: false,
+          compactView: false,
+          showPrices: true
+        }
+      };
+    }
   });
 
-  // Cleanup on unmount
+  // Set mounted flag on mount and cleanup on unmount
   useEffect(() => {
+    isMounted.current = true;
     return () => {
       isMounted.current = false;
     };
@@ -78,20 +102,24 @@ const AppContent = ({ onShowLogin, currentScreen, setCurrentScreen, showUpgrade,
 
   // Load saved products from localStorage
   useEffect(() => {
-    const saved = localStorage.getItem('tulip_saved_products');
-    if (saved) {
-      try {
+    try {
+      const saved = localStorage.getItem('tulip_saved_products');
+      if (saved) {
         setSavedProducts(JSON.parse(saved));
-      } catch (e) {
-        console.error('Failed to load saved products:', e);
       }
+    } catch (err) {
+      logger.error('Failed to load saved products:', err);
     }
   }, []);
 
   // Save products to localStorage when they change
   useEffect(() => {
     if (savedProducts.length > 0) {
-      localStorage.setItem('tulip_saved_products', JSON.stringify(savedProducts));
+      try {
+        localStorage.setItem('tulip_saved_products', JSON.stringify(savedProducts));
+      } catch (err) {
+        logger.error('Failed to save products to localStorage:', err);
+      }
     }
   }, [savedProducts]);
 
@@ -131,30 +159,38 @@ const AppContent = ({ onShowLogin, currentScreen, setCurrentScreen, showUpgrade,
   // Pull to refresh handler
   const handleRefresh = useCallback(async () => {
     if (!isMounted.current) return;
-    
+
     try {
       // Reload user data
       if (user) {
         // In a real app, this would fetch from server
-        const savedUser = localStorage.getItem('tulip_user');
-        if (savedUser) {
-          // Simulate network delay
-          await new Promise(resolve => setTimeout(resolve, 1000));
+        try {
+          const savedUser = localStorage.getItem('user');
+          if (savedUser) {
+            // Simulate network delay
+            await new Promise(resolve => setTimeout(resolve, 1000));
+          }
+        } catch (storageErr) {
+          logger.warn('Error reading user from localStorage:', storageErr);
         }
       }
-      
+
       // Reload saved products
-      const saved = localStorage.getItem('tulip_saved_products');
-      if (saved && isMounted.current) {
-        setSavedProducts(JSON.parse(saved));
+      try {
+        const saved = localStorage.getItem('tulip_saved_products');
+        if (saved && isMounted.current) {
+          setSavedProducts(JSON.parse(saved));
+        }
+      } catch (storageErr) {
+        logger.warn('Error reading saved products:', storageErr);
       }
-      
+
       // Clear any errors
       if (isMounted.current) {
         setError('');
       }
     } catch (err) {
-      console.error('Refresh failed:', err);
+      logger.error('Refresh failed:', err);
     }
   }, [user]);
 
@@ -200,23 +236,23 @@ const AppContent = ({ onShowLogin, currentScreen, setCurrentScreen, showUpgrade,
   // Fetch price comparison
   const handleFetchPriceComparison = useCallback(async (productName, brand) => {
     if (!isMounted.current) return;
-    
+
     const userTier = user?.tier || 'free';
     const maxRetailers = TIER_FEATURES[userTier].limitations.maxRetailers;
-    
+
     setLoadingPrices(true);
     try {
       const data = await fetchPriceComparison(productName, brand);
-      
+
       if (maxRetailers !== Infinity) {
         data.retailers = data.retailers.slice(0, maxRetailers);
       }
-      
+
       if (isMounted.current) {
         setPriceComparison(data);
       }
     } catch (err) {
-      console.error('Failed to fetch prices:', err);
+      logger.error('Failed to fetch prices:', err);
     } finally {
       if (isMounted.current) {
         setLoadingPrices(false);
@@ -224,84 +260,130 @@ const AppContent = ({ onShowLogin, currentScreen, setCurrentScreen, showUpgrade,
     }
   }, [user]);
 
+  // Track active timeout for cleanup
+  const scanTimeoutRef = useRef(null);
+
+  // Cleanup timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (scanTimeoutRef.current) {
+        clearTimeout(scanTimeoutRef.current);
+      }
+    };
+  }, []);
+
   // Simulate scan with error handling
   const simulateScan = useCallback(() => {
     if (!canScan()) return;
-    
+
+    // Clear any existing timeout
+    if (scanTimeoutRef.current) {
+      clearTimeout(scanTimeoutRef.current);
+    }
+
     setIsScanning(true);
     setError('');
-    
-    setTimeout(async () => {
+
+    scanTimeoutRef.current = setTimeout(async () => {
       if (!isMounted.current) return;
-      
+
       try {
         const randomBarcode = REAL_BARCODES[Math.floor(Math.random() * REAL_BARCODES.length)];
         const product = await fetchProductFromAPI(randomBarcode);
-        
+
         // Sanitize product data
         product.name = ValidationRules.sanitizeInput(product.name);
         product.brand = ValidationRules.sanitizeInput(product.brand);
-        
-        if (isMounted.current) {
-          setScannedProduct(product);
-          setIsScanning(false);
-          setCurrentScreen('product-detail');
+
+        // Sync scan count from backend response (keeps frontend in sync)
+        if (product._scanInfo) {
+          syncScans(product._scanInfo.scansRemaining, product._scanInfo.scansThisMonth);
+        } else {
           decrementScans();
-          
-          if (checkFeatureAccess(user?.tier || 'free', 'maxRetailers') > 3) {
-            handleFetchPriceComparison(product.name, product.brand);
-          }
+        }
+
+        setScannedProduct(product);
+        setIsScanning(false);
+        setCurrentScreen('product-detail');
+
+        if (checkFeatureAccess(user?.tier || 'free', 'maxRetailers') > 3) {
+          handleFetchPriceComparison(product.name, product.brand);
         }
       } catch (err) {
-        if (isMounted.current) {
-          setError('Failed to scan product. Please try again.');
-          setIsScanning(false);
+        setError(err.message || 'Failed to scan product. Please try again.');
+        setIsScanning(false);
+
+        // If the error is about no scans remaining, sync the scan count to 0
+        if (err.message?.toLowerCase().includes('no scans remaining')) {
+          syncScans(0, user?.scansThisMonth || 0);
         }
+      } finally {
+        scanTimeoutRef.current = null;
       }
     }, 2000);
-  }, [canScan, user, decrementScans, handleFetchPriceComparison, setCurrentScreen]);
+  }, [canScan, user, decrementScans, syncScans, handleFetchPriceComparison, setCurrentScreen]);
 
   // Manual barcode search with validation
   const searchByBarcode = useCallback(async () => {
-    if (!canScan()) return;
-    
+    console.log('[searchByBarcode] Starting search for:', manualBarcode);
+
+    if (!canScan()) {
+      console.log('[searchByBarcode] canScan() returned false');
+      return;
+    }
+
     // Validate barcode
     const validation = ValidationRules.validateBarcode(manualBarcode);
+    console.log('[searchByBarcode] Validation result:', validation);
+
     if (!validation.isValid) {
       setError(validation.errors[0]);
       return;
     }
-    
+
     setIsLoading(true);
     setError('');
-    
+
+    console.log('[searchByBarcode] Fetching product for barcode:', validation.cleanValue);
+
     try {
       const product = await fetchProductFromAPI(validation.cleanValue);
-      
+      console.log('[searchByBarcode] Got product:', product);
+
       // Sanitize product data
       product.name = ValidationRules.sanitizeInput(product.name);
       product.brand = ValidationRules.sanitizeInput(product.brand);
-      
-      if (isMounted.current) {
-        setScannedProduct(product);
-        setCurrentScreen('product-detail');
-        setManualBarcode('');
+
+      // Sync scan count from backend response (keeps frontend in sync)
+      if (product._scanInfo) {
+        syncScans(product._scanInfo.scansRemaining, product._scanInfo.scansThisMonth);
+      } else {
+        // Fallback to local decrement if backend didn't send scan info
         decrementScans();
-        
-        if (checkFeatureAccess(user?.tier || 'free', 'maxRetailers') > 3) {
-          handleFetchPriceComparison(product.name, product.brand);
-        }
+      }
+
+      // Always update state - these are critical UI updates
+      setScannedProduct(product);
+      setCurrentScreen('product-detail');
+      setManualBarcode('');
+
+      if (checkFeatureAccess(user?.tier || 'free', 'maxRetailers') > 3) {
+        handleFetchPriceComparison(product.name, product.brand);
       }
     } catch (err) {
-      if (isMounted.current) {
-        setError('Product not found. Please check the barcode and try again.');
+      console.error('[searchByBarcode] Error:', err);
+      // Show the actual error message from the API
+      setError(err.message || 'Product not found. Please check the barcode and try again.');
+
+      // If the error is about no scans remaining, sync the scan count to 0
+      if (err.message?.toLowerCase().includes('no scans remaining')) {
+        syncScans(0, user?.scansThisMonth || 0);
       }
     } finally {
-      if (isMounted.current) {
-        setIsLoading(false);
-      }
+      console.log('[searchByBarcode] Finally block');
+      setIsLoading(false);
     }
-  }, [canScan, manualBarcode, user, decrementScans, handleFetchPriceComparison, setCurrentScreen]);
+  }, [canScan, manualBarcode, user, decrementScans, syncScans, handleFetchPriceComparison, setCurrentScreen]);
 
   // Fetch coupons
   const handleFetchCoupons = useCallback(async (productName, brand, retailer = null) => {
@@ -310,14 +392,14 @@ const AppContent = ({ onShowLogin, currentScreen, setCurrentScreen, showUpgrade,
       setShowUpgrade(true);
       return;
     }
-    
+
     try {
       const coupons = await fetchCoupons(productName, brand, retailer);
       if (isMounted.current) {
         setAvailableCoupons(coupons);
       }
     } catch (err) {
-      console.error('Failed to fetch coupons:', err);
+      logger.error('Failed to fetch coupons:', err);
     }
   }, [user, setShowUpgrade]);
 
@@ -335,7 +417,11 @@ const AppContent = ({ onShowLogin, currentScreen, setCurrentScreen, showUpgrade,
   // Update app settings
   const updateAppSettings = useCallback((newSettings) => {
     setAppSettings(newSettings);
-    localStorage.setItem('tulipSettings', JSON.stringify(newSettings));
+    try {
+      localStorage.setItem('tulipSettings', JSON.stringify(newSettings));
+    } catch (err) {
+      logger.error('Failed to save settings to localStorage:', err);
+    }
   }, []);
 
   // Close all modals helper
@@ -353,15 +439,78 @@ const AppContent = ({ onShowLogin, currentScreen, setCurrentScreen, showUpgrade,
     switch (activeRoute) {
       case 'scanner':
         return (
-          <ScannerScreen 
+          <ScannerScreen
             setCurrentScreen={setCurrentScreen}
             isScanning={isScanning}
             simulateScan={simulateScan}
             onBarcodeDetected={async (barcode) => {
+              console.log('[onBarcodeDetected] Called with barcode:', barcode);
               // Handle real barcode detection
-              if (barcode) {
-                setManualBarcode(barcode);
-                await searchByBarcode();
+              if (!barcode) {
+                console.log('[onBarcodeDetected] No barcode, returning');
+                return;
+              }
+
+              // Don't use setState + searchByBarcode combo (setState is async)
+              // Instead, directly process the barcode
+              console.log('[onBarcodeDetected] Checking canScan...');
+              if (!canScan()) {
+                console.log('[onBarcodeDetected] canScan returned false');
+                return;
+              }
+
+              // Validate barcode
+              console.log('[onBarcodeDetected] Validating barcode...');
+              const validation = ValidationRules.validateBarcode(barcode);
+              if (!validation.isValid) {
+                console.log('[onBarcodeDetected] Validation failed:', validation.errors);
+                setError(validation.errors[0]);
+                return;
+              }
+
+              console.log('[onBarcodeDetected] Setting isLoading=true, calling API...');
+              setIsLoading(true);
+              setIsScanning(true);
+              setError('');
+
+              try {
+                console.log('[onBarcodeDetected] Fetching product...');
+                const product = await fetchProductFromAPI(validation.cleanValue);
+                console.log('[onBarcodeDetected] Got product:', product);
+
+                // Sanitize product data
+                product.name = ValidationRules.sanitizeInput(product.name);
+                product.brand = ValidationRules.sanitizeInput(product.brand);
+
+                // Sync scan count from backend response (keeps frontend in sync)
+                if (product._scanInfo) {
+                  syncScans(product._scanInfo.scansRemaining, product._scanInfo.scansThisMonth);
+                } else {
+                  decrementScans();
+                }
+
+                // Always update state - these are critical UI updates
+                console.log('[onBarcodeDetected] Setting product and navigating to detail...');
+                setScannedProduct(product);
+                setCurrentScreen('product-detail');
+                setManualBarcode('');
+
+                if (checkFeatureAccess(user?.tier || 'free', 'maxRetailers') > 3) {
+                  handleFetchPriceComparison(product.name, product.brand);
+                }
+              } catch (err) {
+                console.error('[onBarcodeDetected] Error:', err);
+                // Show the actual error message from the API
+                setError(err.message || 'Product not found. Please check the barcode and try again.');
+
+                // If the error is about no scans remaining, sync the scan count to 0
+                if (err.message?.toLowerCase().includes('no scans remaining')) {
+                  syncScans(0, user?.scansThisMonth || 0);
+                }
+              } finally {
+                console.log('[onBarcodeDetected] Finally block');
+                setIsLoading(false);
+                setIsScanning(false);
               }
             }}
           />

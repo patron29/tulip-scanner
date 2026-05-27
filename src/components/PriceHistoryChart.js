@@ -1,5 +1,5 @@
 import React from 'react';
-import { TrendingDown, TrendingUp } from 'lucide-react';
+import { TrendingDown, TrendingUp, LineChart } from 'lucide-react';
 
 const PriceHistoryChart = ({ productName }) => {
   // Generate mock price history data
@@ -30,7 +30,8 @@ const PriceHistoryChart = ({ productName }) => {
     <div className="bg-white rounded-2xl shadow-lg p-6 mb-4">
       <div className="flex items-center justify-between mb-4">
         <h4 className="font-semibold text-lg flex items-center gap-2">
-          📈 Price History
+          <LineChart size={20} className="text-purple-600" />
+          Price History
         </h4>
         <div className={`flex items-center gap-1 text-sm ${isIncreasing ? 'text-red-600' : 'text-green-600'}`}>
           {isIncreasing ? <TrendingUp size={16} /> : <TrendingDown size={16} />}

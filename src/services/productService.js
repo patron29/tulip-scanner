@@ -1,5 +1,29 @@
 // Product Service - Connects to Backend API
-const API_BASE_URL = 'http://localhost:5001/api';
+import { config } from '../utils/config';
+
+const API_BASE_URL = config.apiUrl;
+const DEFAULT_TIMEOUT = 30000; // 30 seconds
+
+// Helper function to create fetch with timeout using AbortController
+const fetchWithTimeout = async (url, options = {}, timeout = DEFAULT_TIMEOUT) => {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeout);
+
+  try {
+    const response = await fetch(url, {
+      ...options,
+      signal: controller.signal,
+    });
+    clearTimeout(timeoutId);
+    return response;
+  } catch (error) {
+    clearTimeout(timeoutId);
+    if (error.name === 'AbortError') {
+      throw new Error('Request timed out. Please check your connection and try again.');
+    }
+    throw error;
+  }
+};
 
 export const productService = {
   // Get product information by barcode
@@ -11,26 +35,75 @@ export const productService = {
         throw new Error('No token found. Please login.');
       }
 
-      const response = await fetch(`${API_BASE_URL}/products/${barcode}`, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`,
-        },
-      });
+      const response = await fetchWithTimeout(
+        `${API_BASE_URL}/products/scan/${barcode}`,
+        {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`,
+          },
+        }
+      );
 
-      const data = await response.json();
-
+      // Check response status before parsing JSON
       if (!response.ok) {
+        // Try to parse error message from response
+        let errorMessage = 'Failed to get product';
+        try {
+          const errorData = await response.json();
+          errorMessage = errorData.message || errorMessage;
+        } catch {
+          // Response body not JSON, use default message
+        }
+
         if (response.status === 404) {
           throw new Error('Product not found');
         }
-        throw new Error(data.message || 'Failed to get product');
+        if (response.status === 401) {
+          throw new Error('Session expired. Please login again.');
+        }
+        if (response.status === 403) {
+          throw new Error(errorMessage || 'Access denied. Please upgrade your plan.');
+        }
+        if (response.status >= 500) {
+          throw new Error('Server error. Please try again later.');
+        }
+        throw new Error(errorMessage);
       }
 
-      return data.data;
+      // Parse successful response
+      const data = await response.json();
+
+      // Backend returns { success, data: { product, scansRemaining, scansThisMonth } }
+      const product = data.data?.product || data.product;
+      if (!product) {
+        throw new Error('Product data not found in response');
+      }
+
+      // Normalize field names from backend to frontend expectations
+      const normalizedProduct = {
+        ...product,
+        // Map averageRating to rating (frontend expects rating)
+        rating: product.rating || product.averageRating || 0,
+        // Map ingredients/description to ingredients_text (frontend expects ingredients_text)
+        ingredients_text: product.ingredients_text || product.ingredients || product.description || '',
+        // Ensure imageUrl is available
+        imageUrl: product.imageUrl || null,
+        // Attach scan info for caller to use
+        _scanInfo: {
+          scansRemaining: data.data?.scansRemaining,
+          scansThisMonth: data.data?.scansThisMonth
+        }
+      };
+
+      return normalizedProduct;
     } catch (error) {
       console.error('Get product error:', error);
+      // Re-throw with user-friendly message for network errors
+      if (error.message === 'Failed to fetch') {
+        throw new Error('Network error. Please check your internet connection.');
+      }
       throw error;
     }
   },
@@ -44,26 +117,88 @@ export const productService = {
         throw new Error('No token found. Please login.');
       }
 
-      const response = await fetch(`${API_BASE_URL}/products/search?q=${encodeURIComponent(query)}`, {
+      const response = await fetchWithTimeout(
+        `${API_BASE_URL}/products/search?q=${encodeURIComponent(query)}`,
+        {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`,
+          },
+        }
+      );
+
+      // Check response status before parsing JSON
+      if (!response.ok) {
+        let errorMessage = 'Search failed';
+        try {
+          const errorData = await response.json();
+          errorMessage = errorData.message || errorMessage;
+        } catch {
+          // Response body not JSON, use default message
+        }
+
+        if (response.status === 401) {
+          throw new Error('Session expired. Please login again.');
+        }
+        if (response.status >= 500) {
+          throw new Error('Server error. Please try again later.');
+        }
+        throw new Error(errorMessage);
+      }
+
+      const data = await response.json();
+      return data.data || [];
+    } catch (error) {
+      console.error('Search products error:', error);
+      if (error.message === 'Failed to fetch') {
+        throw new Error('Network error. Please check your internet connection.');
+      }
+      throw error;
+    }
+  },
+};
+
+// Get online prices and retailer links for a product
+export const getOnlinePrices = async (barcode) => {
+  try {
+    const token = localStorage.getItem('token');
+
+    if (!token) {
+      throw new Error('No token found. Please login.');
+    }
+
+    const response = await fetchWithTimeout(
+      `${API_BASE_URL}/products/prices/${barcode}`,
+      {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`,
         },
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || 'Search failed');
       }
+    );
 
-      return data.data;
-    } catch (error) {
-      console.error('Search products error:', error);
-      throw error;
+    if (!response.ok) {
+      let errorMessage = 'Failed to fetch prices';
+      try {
+        const errorData = await response.json();
+        errorMessage = errorData.message || errorMessage;
+      } catch {
+        // Response body not JSON
+      }
+      throw new Error(errorMessage);
     }
-  },
+
+    const data = await response.json();
+    return data.data;
+  } catch (error) {
+    console.error('Get prices error:', error);
+    if (error.message === 'Failed to fetch') {
+      throw new Error('Network error. Please check your internet connection.');
+    }
+    throw error;
+  }
 };
 
 // Alias function for backwards compatibility with existing frontend code

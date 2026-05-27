@@ -1,16 +1,42 @@
-import React from 'react';
-import { ArrowLeft, Star, Shield, Check, AlertCircle, Lock, Crown, Eye } from 'lucide-react';
-import { getScoreColor, getProductEmoji } from '../utils/helpers';
+import React, { useState } from 'react';
+import { ArrowLeft, Star, Shield, Check, AlertCircle, Lock, Crown, Eye, ImageOff } from 'lucide-react';
+import { getScoreColor } from '../utils/helpers';
 import { formatProductName, truncateText, smartTruncate } from '../utils/textUtils';
 import { checkFeatureAccess, TIER_FEATURES } from '../utils/tierConfig';
 import PriceComparison from './PriceComparison';
 import CouponList from './CouponList';
 import PriceHistoryChart from './PriceHistoryChart';
+import RetailerLinks from './RetailerLinks';
+import ProductIcon from './icons/ProductIcon';
 
-const ProductDetailScreen = ({ 
-  scannedProduct, 
-  setCurrentScreen, 
-  saveProduct, 
+// Product Image component with fallback
+const ProductImage = ({ imageUrl, category, productName }) => {
+  const [imageError, setImageError] = useState(false);
+
+  if (!imageUrl || imageError) {
+    return (
+      <div className="p-4 bg-purple-100 rounded-xl flex-shrink-0">
+        <ProductIcon category={category} size={40} className="text-purple-600" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="w-20 h-20 rounded-xl overflow-hidden flex-shrink-0 bg-gray-100">
+      <img
+        src={imageUrl}
+        alt={productName || 'Product'}
+        className="w-full h-full object-cover"
+        onError={() => setImageError(true)}
+      />
+    </div>
+  );
+};
+
+const ProductDetailScreen = ({
+  scannedProduct,
+  setCurrentScreen,
+  saveProduct,
   savedProducts,
   priceComparison,
   loadingPrices,
@@ -25,10 +51,15 @@ const ProductDetailScreen = ({
   showPrices = true,
   onBack // New prop for back navigation
 }) => {
+  const [showFullDetails, setShowFullDetails] = useState(false);
+
   if (!scannedProduct) return null;
-  
+
   const isSaved = savedProducts.find(p => p.barcode === scannedProduct.barcode);
-  const tierLimits = TIER_FEATURES[userTier].limitations;
+
+  // Safely get tier limits with fallback to free tier
+  const tierConfig = TIER_FEATURES[userTier] || TIER_FEATURES['free'];
+  const tierLimits = tierConfig?.limitations || { maxRetailers: 3, maxSavedProducts: 10 };
   
   // Handle back navigation
   const handleBack = () => {
@@ -64,7 +95,11 @@ const ProductDetailScreen = ({
       <div className="max-w-md mx-auto p-4">
         <div className="bg-white rounded-2xl shadow-lg p-6 mb-4">
           <div className="flex items-start gap-4">
-            <div className="text-5xl flex-shrink-0">{getProductEmoji(scannedProduct.category)}</div>
+            <ProductImage
+              imageUrl={scannedProduct.imageUrl}
+              category={scannedProduct.category}
+              productName={scannedProduct.name}
+            />
             <div className="flex-1 min-w-0">
               <h3 className="text-xl font-bold text-gray-800 mb-1">
                 {formatProductName(scannedProduct.name, scannedProduct.brand, 50)}
@@ -74,12 +109,12 @@ const ProductDetailScreen = ({
               <p className="text-xs text-gray-400 mt-2 font-mono">Barcode: {scannedProduct.barcode}</p>
             </div>
           </div>
-          
+
           <div className="mt-6 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Star size={20} className="text-yellow-500 fill-current" />
-              <span className="font-semibold text-lg">{scannedProduct.rating}</span>
-              <span className="text-gray-500 text-sm">/5</span>
+              <span className="font-semibold text-lg">{scannedProduct.rating || 'N/A'}</span>
+              {scannedProduct.rating > 0 && <span className="text-gray-500 text-sm">/5</span>}
             </div>
             
             {scannedProduct.isHealthProduct && scannedProduct.healthScore !== null && (
@@ -95,7 +130,7 @@ const ProductDetailScreen = ({
           </div>
         </div>
         
-        {scannedProduct.certifications.length > 0 && (
+        {scannedProduct.certifications?.length > 0 && (
           <div className="bg-white rounded-2xl shadow-lg p-6 mb-4">
             <h4 className="font-semibold text-lg mb-3 flex items-center gap-2">
               <Shield size={20} className="text-purple-600" />
@@ -113,41 +148,63 @@ const ProductDetailScreen = ({
         
         <div className="bg-white rounded-2xl shadow-lg p-6 mb-4">
           <h4 className="font-semibold text-lg mb-3">Product Details</h4>
-          <p className="text-sm text-gray-600 italic">
-            {smartTruncate(scannedProduct.ingredients_text, 200)}
-          </p>
-          {scannedProduct.ingredients_text.length > 200 && (
-            <button className="text-purple-600 text-sm mt-2 hover:text-purple-700">
-              Show more...
-            </button>
+          {scannedProduct.ingredients_text ? (
+            <>
+              <p className="text-sm text-gray-600 italic">
+                {showFullDetails
+                  ? scannedProduct.ingredients_text
+                  : smartTruncate(scannedProduct.ingredients_text, 200)}
+              </p>
+              {scannedProduct.ingredients_text?.length > 200 && (
+                <button
+                  onClick={() => setShowFullDetails(!showFullDetails)}
+                  className="text-purple-600 text-sm mt-2 hover:text-purple-700 font-medium"
+                >
+                  {showFullDetails ? 'Show less' : 'Show more...'}
+                </button>
+              )}
+            </>
+          ) : (
+            <p className="text-sm text-gray-400 italic">
+              No product details available for this item.
+            </p>
           )}
         </div>
         
-        <div className="grid grid-cols-2 gap-4 mb-4">
-          <div className="bg-green-50 rounded-2xl p-4">
-            <h5 className="font-semibold text-green-800 mb-2 flex items-center gap-1">
-              <Check size={18} />
-              Pros
-            </h5>
-            <ul className="text-sm text-green-700 space-y-1">
-              {scannedProduct.pros.map((pro, idx) => (
-                <li key={idx} className="truncate" title={pro}>• {truncateText(pro, 25)}</li>
-              ))}
-            </ul>
+        {/* Only show pros/cons section if data exists */}
+        {(scannedProduct.pros?.length > 0 || scannedProduct.cons?.length > 0) && (
+          <div className="grid grid-cols-2 gap-4 mb-4">
+            <div className="bg-green-50 rounded-2xl p-4">
+              <h5 className="font-semibold text-green-800 mb-2 flex items-center gap-1">
+                <Check size={18} />
+                Pros
+              </h5>
+              <ul className="text-sm text-green-700 space-y-1">
+                {(scannedProduct.pros || []).map((pro, idx) => (
+                  <li key={idx} className="truncate" title={pro}>• {truncateText(pro, 25)}</li>
+                ))}
+                {(!scannedProduct.pros || scannedProduct.pros.length === 0) && (
+                  <li className="text-gray-400 italic">No pros listed</li>
+                )}
+              </ul>
+            </div>
+
+            <div className="bg-orange-50 rounded-2xl p-4">
+              <h5 className="font-semibold text-orange-800 mb-2 flex items-center gap-1">
+                <AlertCircle size={18} />
+                Notes
+              </h5>
+              <ul className="text-sm text-orange-700 space-y-1">
+                {(scannedProduct.cons || []).map((con, idx) => (
+                  <li key={idx} className="truncate" title={con}>• {truncateText(con, 25)}</li>
+                ))}
+                {(!scannedProduct.cons || scannedProduct.cons.length === 0) && (
+                  <li className="text-gray-400 italic">No notes listed</li>
+                )}
+              </ul>
+            </div>
           </div>
-          
-          <div className="bg-orange-50 rounded-2xl p-4">
-            <h5 className="font-semibold text-orange-800 mb-2 flex items-center gap-1">
-              <AlertCircle size={18} />
-              Notes
-            </h5>
-            <ul className="text-sm text-orange-700 space-y-1">
-              {scannedProduct.cons.map((con, idx) => (
-                <li key={idx} className="truncate" title={con}>• {truncateText(con, 25)}</li>
-              ))}
-            </ul>
-          </div>
-        </div>
+        )}
         
         {/* Price History Chart - Premium Feature */}
         {checkFeatureAccess(userTier, 'hasPriceHistory') ? (
@@ -196,7 +253,7 @@ const ProductDetailScreen = ({
             <p className="text-sm text-gray-600 mb-4">
               Compare prices across all retailers with our paid plans
             </p>
-            <button 
+            <button
               onClick={() => setShowUpgrade && setShowUpgrade(true)}
               className="bg-gradient-to-r from-pink-500 to-purple-500 text-white px-6 py-2 rounded-full text-sm font-semibold hover:shadow-lg transition-all"
             >
@@ -212,6 +269,13 @@ const ProductDetailScreen = ({
             </p>
           </div>
         )}
+
+        {/* Online Retailer Links - Always available */}
+        <RetailerLinks
+          barcode={scannedProduct.barcode}
+          productName={scannedProduct.name}
+          productBrand={scannedProduct.brand}
+        />
         
         {/* Coupons - Basic & Premium Only */}
         {checkFeatureAccess(userTier, 'hasCoupons') ? (
@@ -224,7 +288,7 @@ const ProductDetailScreen = ({
         ) : (
           <div className="mt-6 bg-gradient-to-br from-purple-50 to-pink-50 rounded-2xl p-6 text-center border-2 border-purple-200">
             <Crown size={32} className="text-purple-500 mx-auto mb-3" />
-            <h3 className="font-semibold text-gray-800 mb-2">🎟️ Unlock Exclusive Coupons</h3>
+            <h3 className="font-semibold text-gray-800 mb-2">Unlock Exclusive Coupons</h3>
             <p className="text-sm text-gray-600 mb-4">
               Basic and Premium users get access to exclusive deals and coupons that can save you money!
             </p>
@@ -260,7 +324,7 @@ const ProductDetailScreen = ({
                 const dataStr = JSON.stringify(exportData, null, 2);
                 const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
                 
-                const exportFileDefaultName = `${scannedProduct.name.replace(/\s+/g, '_')}_data.json`;
+                const exportFileDefaultName = `${(scannedProduct.name || 'product').replace(/\s+/g, '_')}_data.json`;
                 
                 const linkElement = document.createElement('a');
                 linkElement.setAttribute('href', dataUri);
@@ -269,7 +333,7 @@ const ProductDetailScreen = ({
               }}
               className="text-sm text-purple-600 hover:text-purple-700 font-medium"
             >
-              📥 Export Product Data
+              Export Product Data
             </button>
           </div>
         )}
@@ -278,7 +342,7 @@ const ProductDetailScreen = ({
         {checkFeatureAccess(userTier, 'hasPriceAlerts') ? (
           <div className="mt-4 bg-purple-50 rounded-lg p-4 text-center">
             <p className="text-sm text-purple-700 font-medium">
-              🔔 Set up price alerts for this product (Premium feature)
+              Set up price alerts for this product (Premium feature)
             </p>
           </div>
         ) : userTier === 'basic' && (

@@ -1,0 +1,79 @@
+// Input sanitization utilities
+
+// Sanitize string to prevent XSS - properly escapes HTML entities
+// Also handles unicode escape sequences that could bypass basic checks
+export const sanitizeString = (str) => {
+  if (typeof str !== 'string') return '';
+
+  // First, normalize unicode escape sequences to their actual characters
+  // This prevents \u003c from bypassing < detection
+  let normalized = str;
+  try {
+    // Decode any encoded unicode sequences
+    normalized = str.replace(/\\u([0-9a-fA-F]{4})/g, (_, code) =>
+      String.fromCharCode(parseInt(code, 16))
+    );
+  } catch {
+    // If decoding fails, use original string
+    normalized = str;
+  }
+
+  const map = {
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#039;',
+    '/': '&#x2F;',
+    '`': '&#x60;',
+    '=': '&#x3D;',
+    '\x00': '', // Remove null bytes
+    '\n': ' ',  // Replace newlines with spaces in single-line contexts
+    '\r': ' '   // Replace carriage returns
+  };
+
+  return normalized
+    .replace(/[&<>"'`=/\x00\n\r]/g, (m) => map[m] || '')
+    .trim();
+};
+
+// Sanitize email
+export const sanitizeEmail = (email) => {
+  if (typeof email !== 'string') return '';
+
+  return email
+    .toLowerCase()
+    .trim()
+    .replace(/[^\w\s@.+-]/g, ''); // Only allow valid email characters
+};
+
+// Sanitize barcode (alphanumeric only)
+export const sanitizeBarcode = (barcode) => {
+  if (typeof barcode !== 'string') return '';
+
+  return barcode
+    .trim()
+    .replace(/[^a-zA-Z0-9]/g, ''); // Only allow alphanumeric
+};
+
+// Escape HTML to prevent XSS
+export const escapeHtml = (text) => {
+  if (typeof text !== 'string') return '';
+
+  const map = {
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#039;'
+  };
+
+  return text.replace(/[&<>"']/g, (m) => map[m]);
+};
+
+export default {
+  sanitizeString,
+  sanitizeEmail,
+  sanitizeBarcode,
+  escapeHtml
+};

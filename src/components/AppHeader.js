@@ -11,25 +11,26 @@ const AppHeader = ({ onShowLogin }) => {
   const buttonRef = useRef(null);
   const isClickListenerActive = useRef(false);
 
-  // Close menu when clicking outside
+  // Close menu when clicking outside - fixed to always cleanup properly
   useEffect(() => {
-    if (showUserMenu && !isClickListenerActive.current) {
-      const handleClickOutside = (event) => {
-        if (menuRef.current && !menuRef.current.contains(event.target) &&
-            buttonRef.current && !buttonRef.current.contains(event.target)) {
-          setShowUserMenu(false);
-        }
-      };
+    const handleClickOutside = (event) => {
+      if (menuRef.current && !menuRef.current.contains(event.target) &&
+          buttonRef.current && !buttonRef.current.contains(event.target)) {
+        setShowUserMenu(false);
+      }
+    };
 
+    if (showUserMenu) {
+      // Add listener when menu is shown
       document.addEventListener('mousedown', handleClickOutside);
       isClickListenerActive.current = true;
-      
-      // Cleanup function
-      return () => {
-        document.removeEventListener('mousedown', handleClickOutside);
-        isClickListenerActive.current = false;
-      };
     }
+
+    // Always return cleanup function
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      isClickListenerActive.current = false;
+    };
   }, [showUserMenu]);
 
   // Adjust menu position to prevent overflow
