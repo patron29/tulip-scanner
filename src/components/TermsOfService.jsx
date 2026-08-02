@@ -1,18 +1,36 @@
 // TermsOfService.js
-import React from 'react';
+import React, { useEffect } from 'react';
 import { X } from 'lucide-react';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 
 const TermsOfService = ({ onClose }) => {
+  const dialogRef = useFocusTrap(true);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const handleEscape = () => onClose();
+    dialog.addEventListener('modal-escape', handleEscape);
+    return () => dialog.removeEventListener('modal-escape', handleEscape);
+  }, [dialogRef, onClose]);
+
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[80vh] overflow-hidden">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="terms-dialog-title"
+        className="bg-white rounded-2xl max-w-2xl w-full max-h-[80vh] overflow-hidden"
+      >
         <div className="p-6 border-b border-gray-200 flex items-center justify-between">
-          <h2 className="text-2xl font-bold text-gray-800">Terms of Service</h2>
+          <h2 id="terms-dialog-title" className="text-2xl font-bold text-gray-800">Terms of Service</h2>
           <button
             onClick={onClose}
             className="text-gray-400 hover:text-gray-600"
+            aria-label="Close Terms of Service"
           >
-            <X size={24} />
+            <X size={24} aria-hidden="true" />
           </button>
         </div>
         

@@ -15,8 +15,9 @@ const ProfileScreen = ({ user, setCurrentScreen, savedProducts }) => {
           <button
             onClick={() => setCurrentScreen('home')}
             className="text-gray-600 hover:text-gray-800"
+            aria-label="Back to home"
           >
-            <ArrowLeft size={24} />
+            <ArrowLeft size={24} aria-hidden="true" />
           </button>
           <h2 className="text-lg font-semibold">My Profile</h2>
           <div className="w-6" /> {/* Spacer for alignment */}
@@ -152,7 +153,7 @@ const ProfileScreen = ({ user, setCurrentScreen, savedProducts }) => {
             <div className="mt-4">
               <div className="w-full bg-gray-200 rounded-full h-2">
                 <div 
-                  className="bg-gradient-to-r from-pink-500 to-purple-500 h-2 rounded-full transition-all"
+                  className="bg-gradient-to-r from-pink-600 to-purple-600 h-2 rounded-full transition-all"
                   style={{ 
                     width: `${(user.scansThisMonth / tierInfo.scansPerMonth) * 100}%` 
                   }}

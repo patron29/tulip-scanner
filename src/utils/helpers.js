@@ -4,17 +4,6 @@ export const getScoreColor = (score) => {
   return 'bg-red-500';
 };
 
-export const getSafetyColor = (safety) => {
-  const colors = {
-    excellent: 'text-green-600',
-    good: 'text-blue-600',
-    moderate: 'text-yellow-600',
-    caution: 'text-orange-600',
-    avoid: 'text-red-600'
-  };
-  return colors[safety] || 'text-gray-600';
-};
-
 export const detectProductCategory = (productName, brand) => {
   const name = productName.toLowerCase();
   const brandLower = brand.toLowerCase();
@@ -69,33 +58,4 @@ export const applyCouponToPrice = (price, coupon) => {
   
   // Use proper rounding to avoid floating-point issues
   return (Math.round(finalPrice * 100) / 100).toFixed(2);
-};
-
-// New helper function for safe price calculations
-export const calculateTotalWithTax = (price, taxRate = 0.08) => {
-  const priceNum = parseFloat(price);
-  if (isNaN(priceNum) || priceNum < 0) {
-    return '0.00';
-  }
-  
-  const tax = priceNum * taxRate;
-  const total = priceNum + tax;
-  
-  // Round to 2 decimal places properly
-  return (Math.round(total * 100) / 100).toFixed(2);
-};
-
-// Helper to format currency consistently
-export const formatCurrency = (amount) => {
-  const num = parseFloat(amount);
-  if (isNaN(num)) {
-    return '$0.00';
-  }
-  
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  }).format(num);
 };

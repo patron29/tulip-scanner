@@ -5,9 +5,8 @@ const FOCUSABLE_ELEMENTS = [
   'a[href]',
   'button:not([disabled])',
   'textarea:not([disabled])',
-  'input[type="text"]:not([disabled])',
-  'input[type="radio"]:not([disabled])',
-  'input[type="checkbox"]:not([disabled])',
+  // All input types (email, password, number, ...) except hidden
+  'input:not([disabled]):not([type="hidden"])',
   'select:not([disabled])',
   '[tabindex]:not([tabindex="-1"])'
 ];

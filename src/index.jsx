@@ -13,8 +13,12 @@ window.addEventListener('error', resizeObserverError, true);
 
 import React from 'react';
 import ReactDOM from 'react-dom/client';
+import { registerSW } from 'virtual:pwa-register';
 import './index.css';
 import App from './App';
+
+// Register the service worker (auto-updates on new deploys). No-op in dev.
+registerSW({ immediate: true });
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(

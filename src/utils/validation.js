@@ -70,7 +70,7 @@ export const ValidationRules = {
       return {
         isValid: errors.length === 0,
         errors,
-        cleanValue: barcode ? barcode.replace(/\D/g, '') : ''
+        cleanValue: typeof barcode === 'string' ? barcode.replace(/\D/g, '') : ''
       };
     },
     

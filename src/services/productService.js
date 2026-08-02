@@ -1,7 +1,7 @@
 // Product Service - Connects to Backend API
 import { config } from '../utils/config';
 import logger from '../utils/logger';
-import { sanitizeString, safeUrl } from '../utils/sanitize';
+import { normalizeDisplayText, safeUrl } from '../utils/sanitize';
 
 const API_BASE_URL = config.apiUrl;
 const DEFAULT_TIMEOUT = 30000; // 30 seconds
@@ -88,9 +88,11 @@ export const productService = {
         ...product,
         // Map averageRating to rating (frontend expects rating)
         rating: product.rating || product.averageRating || 0,
-        // Map ingredients/description to ingredients_text, sanitized for display.
-        ingredients_text: sanitizeString(
-          product.ingredients_text || product.ingredients || product.description || ''
+        // Map ingredients/description to ingredients_text, normalized for display.
+        // React escapes at render time, so no HTML-escaping here (it would double-encode).
+        ingredients_text: normalizeDisplayText(
+          product.ingredients_text || product.ingredients || product.description || '',
+          5000
         ),
         // Only keep imageUrl if it is a safe http(s) URL (no javascript:/data:).
         imageUrl: safeUrl(product.imageUrl) || null,

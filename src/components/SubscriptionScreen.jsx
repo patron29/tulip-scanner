@@ -40,8 +40,9 @@ const SubscriptionScreen = ({ setCurrentScreen, onUpgrade }) => {
           <button
             onClick={() => setCurrentScreen('home')}
             className="text-gray-600 hover:text-gray-800"
+            aria-label="Back to home"
           >
-            <ArrowLeft size={24} />
+            <ArrowLeft size={24} aria-hidden="true" />
           </button>
           <h2 className="text-lg font-semibold">Manage Subscription</h2>
           <div className="w-6" />
@@ -134,7 +135,7 @@ const SubscriptionScreen = ({ setCurrentScreen, onUpgrade }) => {
               >
                 {isPremium && !isCurrentPlan && (
                   <div className="absolute -top-3 left-1/2 transform -translate-x-1/2">
-                    <span className="bg-gradient-to-r from-pink-500 to-purple-500 text-white px-3 py-1 rounded-full text-xs font-semibold">
+                    <span className="bg-gradient-to-r from-pink-600 to-purple-600 text-white px-3 py-1 rounded-full text-xs font-semibold">
                       BEST VALUE
                     </span>
                   </div>
@@ -181,7 +182,7 @@ const SubscriptionScreen = ({ setCurrentScreen, onUpgrade }) => {
                   <button className={`w-full py-3 rounded-lg font-semibold transition-all ${
                     isDowngrade 
                       ? 'bg-orange-500 text-white hover:bg-orange-600' 
-                      : 'bg-gradient-to-r from-pink-500 to-purple-500 text-white hover:shadow-lg'
+                      : 'bg-gradient-to-r from-pink-600 to-purple-600 text-white hover:shadow-lg'
                   }`}>
                     {isDowngrade ? 'Downgrade Plan' : 'Upgrade Now'}
                   </button>
@@ -265,7 +266,7 @@ const SubscriptionScreen = ({ setCurrentScreen, onUpgrade }) => {
               </button>
               <button
                 onClick={confirmUpgrade}
-                className="flex-1 py-2 bg-gradient-to-r from-pink-500 to-purple-500 text-white rounded-lg font-medium hover:shadow-lg"
+                className="flex-1 py-2 bg-gradient-to-r from-pink-600 to-purple-600 text-white rounded-lg font-medium hover:shadow-lg"
               >
                 Confirm
               </button>

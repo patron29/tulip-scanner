@@ -61,7 +61,7 @@ const HomeScreen = ({
         {/* Logo and Title Section - Centered */}
         <div className="text-center mb-8 pt-8">
           <div className="flex justify-center mb-4">
-            <TulipLogo size="xlarge" className="animate-pulse" />
+            <TulipLogo size="xlarge" className="animate-pulse motion-reduce:animate-none" />
           </div>
           <h1 className="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-pink-600 to-purple-600 mb-2">
             Tulip
@@ -136,7 +136,7 @@ const HomeScreen = ({
             <div className="flex justify-center">
               <button
                 onClick={() => setShowLogin(true)}
-                className="bg-gradient-to-r from-pink-500 to-purple-500 text-white px-6 py-2 rounded-full text-sm font-semibold hover:shadow-lg transition-all"
+                className="bg-gradient-to-r from-pink-600 to-purple-600 text-white px-6 py-2 rounded-full text-sm font-semibold hover:shadow-lg transition-all"
               >
                 Sign In / Sign Up
               </button>
@@ -148,7 +148,7 @@ const HomeScreen = ({
         <div className="bg-white rounded-3xl shadow-xl p-8 mb-6">
           <button
             onClick={() => setCurrentScreen('scanner')}
-            className="w-full bg-gradient-to-r from-pink-500 to-purple-500 text-white rounded-full py-6 flex items-center justify-center gap-3 hover:shadow-lg transition-all transform hover:scale-105 disabled:opacity-50 disabled:transform-none disabled:cursor-not-allowed"
+            className="w-full bg-gradient-to-r from-pink-600 to-purple-600 text-white rounded-full py-6 flex items-center justify-center gap-3 hover:shadow-lg transition-all transform hover:scale-105 disabled:opacity-50 disabled:transform-none disabled:cursor-not-allowed"
             disabled={!user || remainingScans === 0}
           >
             <Camera size={28} />
@@ -163,25 +163,30 @@ const HomeScreen = ({
           <div className="mb-4">
             <h3 className="text-lg font-semibold text-gray-800 mb-2 text-center">Enter Barcode Manually</h3>
             <div className="flex gap-2">
+              <label htmlFor="home-barcode-input" className="sr-only">Barcode number</label>
               <input
+                id="home-barcode-input"
                 type="text"
+                inputMode="numeric"
+                autoComplete="off"
                 placeholder="Enter barcode number..."
                 className="flex-1 px-4 py-3 border border-gray-200 rounded-lg focus:outline-none focus:border-pink-400 text-center"
                 value={manualBarcode}
                 onChange={(e) => setManualBarcode(e.target.value)}
-                onKeyPress={(e) => e.key === 'Enter' && searchByBarcode()}
+                onKeyDown={(e) => e.key === 'Enter' && searchByBarcode()}
                 disabled={!user || remainingScans === 0}
               />
               <button
                 onClick={searchByBarcode}
                 disabled={isLoading || !user || remainingScans === 0}
-                className="bg-gradient-to-r from-pink-500 to-purple-500 text-white px-6 py-3 rounded-lg hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                aria-label={isLoading ? 'Searching' : 'Search'}
+                className="bg-gradient-to-r from-pink-600 to-purple-600 text-white px-6 py-3 rounded-lg hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {isLoading ? <Loader className="animate-spin" size={20} /> : 'Search'}
+                {isLoading ? <Loader className="animate-spin motion-reduce:animate-none" size={20} aria-hidden="true" /> : 'Search'}
               </button>
             </div>
             {error && (
-              <p className="text-red-500 text-sm mt-2 text-center">{error}</p>
+              <p role="alert" className="text-red-700 text-sm mt-2 text-center">{error}</p>
             )}
             <p className="text-xs text-gray-500 mt-2 text-center">
               Enter any UPC/EAN barcode (8-14 digits) to search
@@ -207,7 +212,8 @@ const HomeScreen = ({
               <div className="relative">
                 <Search size={18} className="absolute left-3 top-2.5 text-gray-400" />
                 <input
-                  type="text"
+                  type="search"
+                  aria-label="Search saved products"
                   placeholder="Search products..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
@@ -224,12 +230,13 @@ const HomeScreen = ({
           ) : (
             <div className="space-y-3">
               {filteredProducts.map((product, idx) => (
-                <div
-                  key={idx}
+                <button
+                  key={product.barcode || idx}
+                  type="button"
                   onClick={() => {
                     setScannedProduct(product);
                   }}
-                  className={`flex items-center gap-3 ${compactView ? 'p-2' : 'p-3'} bg-gray-50 rounded-lg cursor-pointer hover:bg-gray-100 transition-colors`}
+                  className={`w-full text-left flex items-center gap-3 ${compactView ? 'p-2' : 'p-3'} bg-gray-50 rounded-lg cursor-pointer hover:bg-gray-100 transition-colors`}
                 >
                   <div className={`${compactView ? 'p-2' : 'p-3'} bg-purple-100 rounded-lg`}>
                     <ProductIcon category={product.category} size={compactView ? 20 : 24} className="text-purple-600" />
@@ -244,11 +251,14 @@ const HomeScreen = ({
                   </div>
                   <div className="text-right flex-shrink-0">
                     <div className="flex items-center gap-1">
-                      <Star size={compactView ? 12 : 14} className="text-yellow-500 fill-current" />
-                      <span className={`font-medium ${compactView ? 'text-xs' : 'text-sm'}`}>{product.rating}</span>
+                      <Star size={compactView ? 12 : 14} className="text-yellow-500 fill-current" aria-hidden="true" />
+                      <span className={`font-medium ${compactView ? 'text-xs' : 'text-sm'}`}>
+                        {product.rating}
+                        <span className="sr-only"> star rating</span>
+                      </span>
                     </div>
                   </div>
-                </div>
+                </button>
               ))}
             </div>
           )}

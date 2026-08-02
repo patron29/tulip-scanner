@@ -33,6 +33,13 @@ function MainApp() {
     return () => clearTimeout(timer);
   }, []);
 
+  // Warm the main app chunks while the splash screen is showing so the
+  // shell doesn't serialize chunk downloads behind the splash delay.
+  useEffect(() => {
+    import('./components/AppHeader');
+    import('./components/AppContent');
+  }, []);
+
   // Note: the window.tulipNavigate / window.tulipShowUpgrade globals are
   // registered by AppContent (the component that owns these setters). They are
   // intentionally NOT duplicated here to avoid double registration and to keep

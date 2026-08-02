@@ -5,6 +5,8 @@ import { fetchPriceComparison, fetchCoupons } from '../services/priceService';
 import { REAL_BARCODES } from '../utils/constants';
 import { checkFeatureAccess, getRemainingScans, TIER_FEATURES } from '../utils/tierConfig';
 import { ValidationRules } from '../utils/validation';
+import { normalizeDisplayText } from '../utils/sanitize';
+import { loadSettings, saveSettings } from '../utils/settings';
 import { Loader } from 'lucide-react';
 import PullToRefresh from './PullToRefresh';
 import { logger } from '../utils/logger';
@@ -23,9 +25,19 @@ const PrivacyPolicy = lazy(() => import('./PrivacyPolicy'));
 // Loading component for lazy loaded screens
 const ScreenLoader = () => (
   <div className="min-h-screen flex items-center justify-center">
-    <Loader className="animate-spin text-purple-600" size={32} />
+    <Loader className="animate-spin motion-reduce:animate-none text-purple-600" size={32} aria-hidden="true" />
+    <span className="sr-only" role="status">Loading</span>
   </div>
 );
+
+const SCREEN_TITLES = {
+  home: 'Home',
+  scanner: 'Scan a Product',
+  'product-detail': 'Product Details',
+  profile: 'Profile',
+  settings: 'Settings',
+  subscription: 'Plans',
+};
 
 const AppContent = ({ onShowLogin, currentScreen, setCurrentScreen, showUpgrade, setShowUpgrade }) => {
   const { user, decrementScans, syncScans, upgradeTier } = useAuth();
@@ -34,7 +46,18 @@ const AppContent = ({ onShowLogin, currentScreen, setCurrentScreen, showUpgrade,
   const [showTerms, setShowTerms] = useState(false);
   const [showPrivacy, setShowPrivacy] = useState(false);
   const [scannedProduct, setScannedProduct] = useState(null);
-  const [savedProducts, setSavedProducts] = useState([]);
+  // Lazy-load from localStorage so the persist effect below can safely write
+  // on every change (including back to empty) without racing an async load.
+  const [savedProducts, setSavedProducts] = useState(() => {
+    try {
+      const saved = localStorage.getItem('tulip_saved_products');
+      const parsed = saved ? JSON.parse(saved) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (err) {
+      logger.error('Failed to load saved products:', err);
+      return [];
+    }
+  });
   const [isScanning, setIsScanning] = useState(false);
   const [manualBarcode, setManualBarcode] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -47,50 +70,8 @@ const AppContent = ({ onShowLogin, currentScreen, setCurrentScreen, showUpgrade,
   // Use ref to track if component is mounted
   const isMounted = useRef(true);
   
-  // Load settings from localStorage
-  const [appSettings, setAppSettings] = useState(() => {
-    try {
-      const savedSettings = localStorage.getItem('tulipSettings');
-      return savedSettings ? JSON.parse(savedSettings) : {
-        notifications: {
-          priceAlerts: false,
-          scanReminders: true,
-          promotions: false,
-          appUpdates: true
-        },
-        privacy: {
-          shareAnalytics: true,
-          personalizedAds: false,
-          locationServices: true
-        },
-        display: {
-          darkMode: false,
-          compactView: false,
-          showPrices: true
-        }
-      };
-    } catch (err) {
-      logger.error('Failed to load settings from localStorage:', err);
-      return {
-        notifications: {
-          priceAlerts: false,
-          scanReminders: true,
-          promotions: false,
-          appUpdates: true
-        },
-        privacy: {
-          shareAnalytics: true,
-          personalizedAds: false,
-          locationServices: true
-        },
-        display: {
-          darkMode: false,
-          compactView: false,
-          showPrices: true
-        }
-      };
-    }
-  });
+  // Load settings from localStorage (merged over defaults, crash-safe)
+  const [appSettings, setAppSettings] = useState(loadSettings);
 
   // Set mounted flag on mount and cleanup on unmount
   useEffect(() => {
@@ -100,28 +81,37 @@ const AppContent = ({ onShowLogin, currentScreen, setCurrentScreen, showUpgrade,
     };
   }, []);
 
-  // Load saved products from localStorage
+  // Persist saved products on every change. Removing the last product must
+  // also persist, otherwise it reappears on reload.
   useEffect(() => {
     try {
-      const saved = localStorage.getItem('tulip_saved_products');
-      if (saved) {
-        setSavedProducts(JSON.parse(saved));
+      if (savedProducts.length > 0) {
+        localStorage.setItem('tulip_saved_products', JSON.stringify(savedProducts));
+      } else {
+        localStorage.removeItem('tulip_saved_products');
       }
     } catch (err) {
-      logger.error('Failed to load saved products:', err);
-    }
-  }, []);
-
-  // Save products to localStorage when they change
-  useEffect(() => {
-    if (savedProducts.length > 0) {
-      try {
-        localStorage.setItem('tulip_saved_products', JSON.stringify(savedProducts));
-      } catch (err) {
-        logger.error('Failed to save products to localStorage:', err);
-      }
+      logger.error('Failed to save products to localStorage:', err);
     }
   }, [savedProducts]);
+
+  // Clear per-user state when the user logs out (or the account changes), so
+  // the next login doesn't inherit (and re-persist) the previous user's
+  // products and scan results.
+  const prevUserIdRef = useRef(user?.id ?? null);
+  useEffect(() => {
+    const prevUserId = prevUserIdRef.current;
+    prevUserIdRef.current = user?.id ?? null;
+
+    if (prevUserId && (!user || user.id !== prevUserId)) {
+      setSavedProducts([]);
+      setScannedProduct(null);
+      setPriceComparison(null);
+      setAvailableCoupons([]);
+      setAppliedCoupon(null);
+      setError('');
+    }
+  }, [user]);
 
   // Create a global navigation function that can be called from anywhere
   useEffect(() => {
@@ -140,6 +130,21 @@ const AppContent = ({ onShowLogin, currentScreen, setCurrentScreen, showUpgrade,
       delete window.tulipShowUpgrade;
     };
   }, [setCurrentScreen, setShowUpgrade]);
+
+  // Reflect the active screen in the document title and move focus to the
+  // content region so SPA navigation is perceivable by assistive tech.
+  const mainRef = useRef(null);
+  const isFirstScreenRender = useRef(true);
+  useEffect(() => {
+    document.title = `${SCREEN_TITLES[currentScreen] || 'Home'} · Tulip`;
+
+    // Don't steal focus on initial load, only on actual navigation
+    if (isFirstScreenRender.current) {
+      isFirstScreenRender.current = false;
+      return;
+    }
+    mainRef.current?.focus();
+  }, [currentScreen]);
 
   // Apply dark mode with proper cleanup
   useEffect(() => {
@@ -272,82 +277,27 @@ const AppContent = ({ onShowLogin, currentScreen, setCurrentScreen, showUpgrade,
     };
   }, []);
 
-  // Simulate scan with error handling
-  const simulateScan = useCallback(() => {
+  // Shared scan pipeline used by the camera scanner, manual entry, and the
+  // demo scan: validate -> fetch -> sync scan counts -> show product detail.
+  const processBarcode = useCallback(async (rawBarcode) => {
     if (!canScan()) return;
 
-    // Clear any existing timeout
-    if (scanTimeoutRef.current) {
-      clearTimeout(scanTimeoutRef.current);
-    }
-
-    setIsScanning(true);
-    setError('');
-
-    scanTimeoutRef.current = setTimeout(async () => {
-      if (!isMounted.current) return;
-
-      try {
-        const randomBarcode = REAL_BARCODES[Math.floor(Math.random() * REAL_BARCODES.length)];
-        const product = await fetchProductFromAPI(randomBarcode);
-
-        // Sanitize product data
-        product.name = ValidationRules.sanitizeInput(product.name);
-        product.brand = ValidationRules.sanitizeInput(product.brand);
-
-        // Sync scan count from backend response (keeps frontend in sync)
-        if (product._scanInfo) {
-          syncScans(product._scanInfo.scansRemaining, product._scanInfo.scansThisMonth);
-        } else {
-          decrementScans();
-        }
-
-        setScannedProduct(product);
-        setIsScanning(false);
-        setCurrentScreen('product-detail');
-
-        if (checkFeatureAccess(user?.tier || 'free', 'maxRetailers') > 3) {
-          handleFetchPriceComparison(product.name, product.brand);
-        }
-      } catch (err) {
-        setError(err.message || 'Failed to scan product. Please try again.');
-        setIsScanning(false);
-
-        // If the error is about no scans remaining, sync the scan count to 0
-        if (err.message?.toLowerCase().includes('no scans remaining')) {
-          syncScans(0, user?.scansThisMonth || 0);
-        }
-      } finally {
-        scanTimeoutRef.current = null;
-      }
-    }, 2000);
-  }, [canScan, user, decrementScans, syncScans, handleFetchPriceComparison, setCurrentScreen]);
-
-  // Manual barcode search with validation
-  const searchByBarcode = useCallback(async () => {
-
-    if (!canScan()) {
-      return;
-    }
-
-    // Validate barcode
-    const validation = ValidationRules.validateBarcode(manualBarcode);
-
+    const validation = ValidationRules.validateBarcode(rawBarcode);
     if (!validation.isValid) {
       setError(validation.errors[0]);
       return;
     }
 
     setIsLoading(true);
+    setIsScanning(true);
     setError('');
-
 
     try {
       const product = await fetchProductFromAPI(validation.cleanValue);
 
-      // Sanitize product data
-      product.name = ValidationRules.sanitizeInput(product.name);
-      product.brand = ValidationRules.sanitizeInput(product.brand);
+      // Normalize product text for display (React escapes at render time)
+      product.name = normalizeDisplayText(product.name, 200);
+      product.brand = normalizeDisplayText(product.brand, 100);
 
       // Sync scan count from backend response (keeps frontend in sync)
       if (product._scanInfo) {
@@ -357,7 +307,12 @@ const AppContent = ({ onShowLogin, currentScreen, setCurrentScreen, showUpgrade,
         decrementScans();
       }
 
-      // Always update state - these are critical UI updates
+      // Drop results that belong to the previously scanned product so the
+      // detail screen never shows stale prices/coupons for the new one.
+      setPriceComparison(null);
+      setAvailableCoupons([]);
+      setAppliedCoupon(null);
+
       setScannedProduct(product);
       setCurrentScreen('product-detail');
       setManualBarcode('');
@@ -376,8 +331,33 @@ const AppContent = ({ onShowLogin, currentScreen, setCurrentScreen, showUpgrade,
       }
     } finally {
       setIsLoading(false);
+      setIsScanning(false);
     }
-  }, [canScan, manualBarcode, user, decrementScans, syncScans, handleFetchPriceComparison, setCurrentScreen]);
+  }, [canScan, user, decrementScans, syncScans, handleFetchPriceComparison, setCurrentScreen]);
+
+  // Simulated scan for demo mode: short delay, then a random known barcode
+  const simulateScan = useCallback(() => {
+    if (!canScan()) return;
+
+    // Clear any existing timeout
+    if (scanTimeoutRef.current) {
+      clearTimeout(scanTimeoutRef.current);
+    }
+
+    setIsScanning(true);
+    setError('');
+
+    scanTimeoutRef.current = setTimeout(() => {
+      scanTimeoutRef.current = null;
+      if (!isMounted.current) return;
+
+      const randomBarcode = REAL_BARCODES[Math.floor(Math.random() * REAL_BARCODES.length)];
+      processBarcode(randomBarcode);
+    }, 2000);
+  }, [canScan, processBarcode]);
+
+  // Manual barcode search from the home screen input
+  const searchByBarcode = useCallback(() => processBarcode(manualBarcode), [processBarcode, manualBarcode]);
 
   // Fetch coupons
   const handleFetchCoupons = useCallback(async (productName, brand, retailer = null) => {
@@ -411,11 +391,7 @@ const AppContent = ({ onShowLogin, currentScreen, setCurrentScreen, showUpgrade,
   // Update app settings
   const updateAppSettings = useCallback((newSettings) => {
     setAppSettings(newSettings);
-    try {
-      localStorage.setItem('tulipSettings', JSON.stringify(newSettings));
-    } catch (err) {
-      logger.error('Failed to save settings to localStorage:', err);
-    }
+    saveSettings(newSettings);
   }, []);
 
   // Close all modals helper
@@ -437,65 +413,9 @@ const AppContent = ({ onShowLogin, currentScreen, setCurrentScreen, showUpgrade,
             setCurrentScreen={setCurrentScreen}
             isScanning={isScanning}
             simulateScan={simulateScan}
-            onBarcodeDetected={async (barcode) => {
-              // Handle real barcode detection
-              if (!barcode) {
-                return;
-              }
-
-              // Don't use setState + searchByBarcode combo (setState is async)
-              // Instead, directly process the barcode
-              if (!canScan()) {
-                return;
-              }
-
-              // Validate barcode
-              const validation = ValidationRules.validateBarcode(barcode);
-              if (!validation.isValid) {
-                setError(validation.errors[0]);
-                return;
-              }
-
-              setIsLoading(true);
-              setIsScanning(true);
-              setError('');
-
-              try {
-                const product = await fetchProductFromAPI(validation.cleanValue);
-
-                // Sanitize product data
-                product.name = ValidationRules.sanitizeInput(product.name);
-                product.brand = ValidationRules.sanitizeInput(product.brand);
-
-                // Sync scan count from backend response (keeps frontend in sync)
-                if (product._scanInfo) {
-                  syncScans(product._scanInfo.scansRemaining, product._scanInfo.scansThisMonth);
-                } else {
-                  decrementScans();
-                }
-
-                // Always update state - these are critical UI updates
-                setScannedProduct(product);
-                setCurrentScreen('product-detail');
-                setManualBarcode('');
-
-                if (checkFeatureAccess(user?.tier || 'free', 'maxRetailers') > 3) {
-                  handleFetchPriceComparison(product.name, product.brand);
-                }
-              } catch (err) {
-                logger.error('Scan error:', err);
-                // Show the actual error message from the API
-                setError(err.message || 'Product not found. Please check the barcode and try again.');
-
-                // If the error is about no scans remaining, sync the scan count to 0
-                if (err.message?.toLowerCase().includes('no scans remaining')) {
-                  syncScans(0, user?.scansThisMonth || 0);
-                }
-              } finally {
-                setIsLoading(false);
-                setIsScanning(false);
-              }
-            }}
+            onBarcodeDetected={processBarcode}
+            scanError={error}
+            onClearScanError={() => setError('')}
           />
         );
         
@@ -583,13 +503,13 @@ const AppContent = ({ onShowLogin, currentScreen, setCurrentScreen, showUpgrade,
   return (
     <>
       {/* Main content with padding for header */}
-      <div className="pt-14 h-screen">
+      <main ref={mainRef} tabIndex={-1} className="pt-14 h-screen focus:outline-none">
         <PullToRefresh onRefresh={handleRefresh} threshold={80}>
           <Suspense fallback={<ScreenLoader />}>
             {renderContent()}
           </Suspense>
         </PullToRefresh>
-      </div>
+      </main>
 
       {/* Modals */}
       <Suspense fallback={null}>

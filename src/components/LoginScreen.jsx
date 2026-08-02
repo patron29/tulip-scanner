@@ -1,7 +1,8 @@
-import React, { useState, useCallback } from 'react';
-import { Mail, Lock, Loader, Eye, EyeOff, AlertCircle, X } from 'lucide-react';
+import React, { useState, useCallback, useEffect } from 'react';
+import { Mail, Lock, Loader, Eye, EyeOff, AlertCircle, Info, X } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { ValidationRules } from '../utils/validation';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 import TulipLogo from './TulipLogo';
 import TermsOfService from './TermsOfService';
 import PrivacyPolicy from './PrivacyPolicy';
@@ -21,11 +22,26 @@ const LoginScreen = ({ onClose }) => {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [errors, setErrors] = useState({});
+  const [infoMessage, setInfoMessage] = useState('');
+
+  // Dialog semantics: trap focus inside the modal, close on Escape. The trap
+  // (and Escape handling) is suspended while a nested Terms/Privacy modal is
+  // open so Escape closes only the topmost dialog.
+  const hasNestedModal = showTerms || showPrivacy;
+  const dialogRef = useFocusTrap(!hasNestedModal);
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog || hasNestedModal) return;
+    const handleEscape = () => onClose();
+    dialog.addEventListener('modal-escape', handleEscape);
+    return () => dialog.removeEventListener('modal-escape', handleEscape);
+  }, [dialogRef, onClose, hasNestedModal]);
 
   // Clear errors when switching between login/register
   const handleModeSwitch = useCallback(() => {
     setIsLogin(!isLogin);
     setErrors({});
+    setInfoMessage('');
     clearError();
     setPassword('');
     setConfirmPassword('');
@@ -41,12 +57,20 @@ const LoginScreen = ({ onClose }) => {
       newErrors.email = emailValidation.errors[0];
     }
     
-    // Validate password
-    const passwordValidation = ValidationRules.validatePassword(password);
-    if (!passwordValidation.isValid) {
-      newErrors.password = passwordValidation.errors[0];
+    // Sign-in only requires a non-empty password: the strength policy applies
+    // to NEW passwords. Enforcing it at sign-in locks out existing accounts
+    // created under a different policy.
+    if (isLogin) {
+      if (!password) {
+        newErrors.password = 'Password is required';
+      }
+    } else {
+      const passwordValidation = ValidationRules.validatePassword(password);
+      if (!passwordValidation.isValid) {
+        newErrors.password = passwordValidation.errors[0];
+      }
     }
-    
+
     // Additional validation for registration
     if (!isLogin) {
       if (!name.trim()) {
@@ -152,12 +176,18 @@ const LoginScreen = ({ onClose }) => {
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-2xl p-8 max-w-md w-full mx-4 relative max-h-[90vh] overflow-y-auto">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="login-dialog-title"
+        className="bg-white rounded-2xl p-8 max-w-md w-full mx-4 relative max-h-[90vh] overflow-y-auto"
+      >
         <div className="text-center mb-6">
           <div className="flex justify-center mb-4">
             <TulipLogo size="large" />
           </div>
-          <h2 className="text-2xl font-bold text-gray-800">
+          <h2 id="login-dialog-title" className="text-2xl font-bold text-gray-800">
             {isLogin ? 'Welcome to Tulip' : 'Join Tulip'}
           </h2>
           <p className="text-gray-600 mt-2">
@@ -167,9 +197,17 @@ const LoginScreen = ({ onClose }) => {
 
         {/* Error display */}
         {(errors.submit || authError) && (
-          <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg flex items-start gap-2">
-            <AlertCircle size={20} className="text-red-600 flex-shrink-0 mt-0.5" />
-            <p className="text-sm text-red-600">{errors.submit || authError}</p>
+          <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg flex items-start gap-2">
+            <AlertCircle size={20} className="text-red-700 flex-shrink-0 mt-0.5" aria-hidden="true" />
+            <p className="text-sm text-red-700">{errors.submit || authError}</p>
+          </div>
+        )}
+
+        {/* Info display (e.g. password reset guidance) */}
+        {infoMessage && (
+          <div role="status" className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg flex items-start gap-2">
+            <Info size={20} className="text-blue-700 flex-shrink-0 mt-0.5" aria-hidden="true" />
+            <p className="text-sm text-blue-700">{infoMessage}</p>
           </div>
         )}
 
@@ -227,8 +265,9 @@ const LoginScreen = ({ onClose }) => {
         <form onSubmit={handleSubmit} className="space-y-4">
           {!isLogin && (
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Name</label>
+              <label htmlFor="login-name" className="block text-sm font-medium text-gray-700 mb-1">Name</label>
               <input
+                id="login-name"
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -236,20 +275,22 @@ const LoginScreen = ({ onClose }) => {
                   errors.name ? 'border-red-300' : 'border-gray-200'
                 }`}
                 placeholder="John Doe"
-                aria-label="Your name"
                 aria-invalid={!!errors.name}
+                aria-describedby={errors.name ? 'login-name-error' : undefined}
+                autoComplete="name"
               />
               {errors.name && (
-                <p className="mt-1 text-xs text-red-600">{errors.name}</p>
+                <p id="login-name-error" className="mt-1 text-xs text-red-700">{errors.name}</p>
               )}
             </div>
           )}
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
+            <label htmlFor="login-email" className="block text-sm font-medium text-gray-700 mb-1">Email</label>
             <div className="relative">
-              <Mail size={20} className="absolute left-3 top-3 text-gray-400" />
+              <Mail size={20} className="absolute left-3 top-3 text-gray-400" aria-hidden="true" />
               <input
+                id="login-email"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -258,21 +299,22 @@ const LoginScreen = ({ onClose }) => {
                 }`}
                 placeholder="you@example.com"
                 required
-                aria-label="Email address"
                 aria-invalid={!!errors.email}
+                aria-describedby={errors.email ? 'login-email-error' : undefined}
                 autoComplete="email"
               />
             </div>
             {errors.email && (
-              <p className="mt-1 text-xs text-red-600">{errors.email}</p>
+              <p id="login-email-error" className="mt-1 text-xs text-red-700">{errors.email}</p>
             )}
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
+            <label htmlFor="login-password" className="block text-sm font-medium text-gray-700 mb-1">Password</label>
             <div className="relative">
-              <Lock size={20} className="absolute left-3 top-3 text-gray-400" />
+              <Lock size={20} className="absolute left-3 top-3 text-gray-400" aria-hidden="true" />
               <input
+                id="login-password"
                 type={showPassword ? 'text' : 'password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -281,8 +323,8 @@ const LoginScreen = ({ onClose }) => {
                 }`}
                 placeholder="••••••••"
                 required
-                aria-label="Password"
                 aria-invalid={!!errors.password}
+                aria-describedby={errors.password ? 'login-password-error' : undefined}
                 autoComplete={isLogin ? 'current-password' : 'new-password'}
               />
               <button
@@ -291,11 +333,11 @@ const LoginScreen = ({ onClose }) => {
                 className="absolute right-3 top-3 text-gray-400 hover:text-gray-600"
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
               >
-                {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                {showPassword ? <EyeOff size={20} aria-hidden="true" /> : <Eye size={20} aria-hidden="true" />}
               </button>
             </div>
             {errors.password && (
-              <p className="mt-1 text-xs text-red-600">{errors.password}</p>
+              <p id="login-password-error" className="mt-1 text-xs text-red-700">{errors.password}</p>
             )}
             
             {!isLogin && password && (
@@ -325,10 +367,11 @@ const LoginScreen = ({ onClose }) => {
 
           {!isLogin && (
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Confirm Password</label>
+              <label htmlFor="login-confirm-password" className="block text-sm font-medium text-gray-700 mb-1">Confirm Password</label>
               <div className="relative">
-                <Lock size={20} className="absolute left-3 top-3 text-gray-400" />
+                <Lock size={20} className="absolute left-3 top-3 text-gray-400" aria-hidden="true" />
                 <input
+                  id="login-confirm-password"
                   type={showConfirmPassword ? 'text' : 'password'}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
@@ -337,8 +380,8 @@ const LoginScreen = ({ onClose }) => {
                   }`}
                   placeholder="••••••••"
                   required
-                  aria-label="Confirm password"
                   aria-invalid={!!errors.confirmPassword}
+                  aria-describedby={errors.confirmPassword ? 'login-confirm-password-error' : undefined}
                   autoComplete="new-password"
                 />
                 <button
@@ -347,11 +390,11 @@ const LoginScreen = ({ onClose }) => {
                   className="absolute right-3 top-3 text-gray-400 hover:text-gray-600"
                   aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
                 >
-                  {showConfirmPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                  {showConfirmPassword ? <EyeOff size={20} aria-hidden="true" /> : <Eye size={20} aria-hidden="true" />}
                 </button>
               </div>
               {errors.confirmPassword && (
-                <p className="mt-1 text-xs text-red-600">{errors.confirmPassword}</p>
+                <p id="login-confirm-password-error" className="mt-1 text-xs text-red-700">{errors.confirmPassword}</p>
               )}
             </div>
           )}
@@ -386,7 +429,7 @@ const LoginScreen = ({ onClose }) => {
                 </span>
               </label>
               {errors.terms && (
-                <p className="mt-1 text-xs text-red-600">{errors.terms}</p>
+                <p className="mt-1 text-xs text-red-700">{errors.terms}</p>
               )}
             </div>
           )}
@@ -395,7 +438,11 @@ const LoginScreen = ({ onClose }) => {
             <div className="flex justify-end">
               <button
                 type="button"
-                onClick={() => alert('Password reset functionality would be implemented here')}
+                onClick={() =>
+                  setInfoMessage(
+                    'Password reset is not available yet. Please contact support@tulipapp.com for help with your account.'
+                  )
+                }
                 className="text-sm text-pink-600 hover:text-pink-700"
               >
                 Forgot password?
@@ -406,7 +453,7 @@ const LoginScreen = ({ onClose }) => {
           <button
             type="submit"
             disabled={loading || socialLoading}
-            className="w-full bg-gradient-to-r from-pink-500 to-purple-500 text-white py-3 rounded-lg font-semibold hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            className="w-full bg-gradient-to-r from-pink-600 to-purple-600 text-white py-3 rounded-lg font-semibold hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
           >
             {loading ? (
               <>

@@ -44,7 +44,7 @@ const RetailerLinks = ({ barcode, productName, productBrand }) => {
     return (
       <div className="mt-6 bg-white rounded-2xl shadow-lg p-6">
         <div className="text-center py-4">
-          <p className="text-red-500 mb-3">{error}</p>
+          <p role="alert" className="text-red-700 mb-3">{error}</p>
           <button
             onClick={fetchPrices}
             className="text-purple-600 hover:text-purple-700 flex items-center gap-2 mx-auto"
@@ -119,8 +119,9 @@ const RetailerLinks = ({ barcode, productName, productBrand }) => {
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-purple-600 hover:text-purple-700"
+                      aria-label={`Open ${price.retailer || 'retailer'} page in new tab`}
                     >
-                      <ExternalLink size={18} />
+                      <ExternalLink size={18} aria-hidden="true" />
                     </a>
                   )}
                 </div>

@@ -1,7 +1,7 @@
 // Authentication Service - Connects to Backend API
 import { config } from '../utils/config';
 import { logger } from '../utils/logger';
-import { sanitizeEmail, sanitizeString } from '../utils/sanitize';
+import { sanitizeEmail, normalizeDisplayText } from '../utils/sanitize';
 import { ValidationRules } from '../utils/validation';
 
 const API_BASE_URL = config.apiUrl;
@@ -90,7 +90,7 @@ export const authService = {
   register: async (email, password, name) => {
     // Sanitize inputs
     const sanitizedEmail = sanitizeEmail(email);
-    const sanitizedName = sanitizeString(name);
+    const sanitizedName = normalizeDisplayText(name, 100);
 
     // Validate email
     const emailValidation = ValidationRules.validateEmail(sanitizedEmail);
@@ -215,14 +215,14 @@ export const authService = {
         body = {
           googleId: profileData.id || profileData.sub,
           email: sanitizeEmail(profileData.email),
-          name: sanitizeString(profileData.name)
+          name: normalizeDisplayText(profileData.name, 100)
         };
       } else if (provider === 'apple') {
         endpoint = API_BASE_URL + '/auth/apple';
         body = {
           appleId: profileData.id || profileData.sub,
           email: sanitizeEmail(profileData.email),
-          name: sanitizeString(profileData.name)
+          name: normalizeDisplayText(profileData.name, 100)
         };
       } else {
         throw new Error('Unsupported provider');

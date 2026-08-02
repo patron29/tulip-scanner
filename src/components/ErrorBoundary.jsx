@@ -2,6 +2,14 @@ import React from 'react';
 import { AlertTriangle, RefreshCw, Home } from 'lucide-react';
 import { logger } from '../utils/logger';
 
+// A dynamic import fails like this when the deployed assets changed under a
+// running session (new deploy) or the connection dropped mid-load.
+const isChunkLoadError = (error) =>
+  /failed to fetch dynamically imported module|error loading dynamically imported module|importing a module script failed|chunkloaderror/i
+    .test(`${error?.name} ${error?.message}`);
+
+const RELOADED_FLAG = 'tulip_chunk_reload';
+
 class ErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
@@ -9,11 +17,29 @@ class ErrorBoundary extends React.Component {
   }
 
   static getDerivedStateFromError(error) {
-    return { hasError: true };
+    return { hasError: true, error };
   }
 
   componentDidCatch(error, errorInfo) {
     logger.error('Error caught by boundary:', error, errorInfo);
+
+    // Stale-deploy recovery: reload once to pick up the new asset manifest.
+    // The sessionStorage flag prevents a reload loop if the chunk is truly gone.
+    if (isChunkLoadError(error)) {
+      let alreadyReloaded = false;
+      try {
+        alreadyReloaded = sessionStorage.getItem(RELOADED_FLAG) === '1';
+        if (!alreadyReloaded) sessionStorage.setItem(RELOADED_FLAG, '1');
+      } catch {
+        // sessionStorage unavailable; fall through to the error screen
+        alreadyReloaded = true;
+      }
+      if (!alreadyReloaded) {
+        window.location.reload();
+        return;
+      }
+    }
+
     this.setState({
       error: error,
       errorInfo: errorInfo
@@ -32,16 +58,21 @@ class ErrorBoundary extends React.Component {
 
   render() {
     if (this.state.hasError) {
+      const chunkError = isChunkLoadError(this.state.error);
       return (
         <div className="min-h-screen bg-gradient-to-br from-pink-50 to-purple-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-xl p-8 max-w-md w-full text-center">
+          <div className="bg-white rounded-2xl shadow-xl p-8 max-w-md w-full text-center" role="alert">
             <div className="mb-6">
               <div className="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <AlertTriangle size={40} className="text-red-600" />
+                <AlertTriangle size={40} className="text-red-700" aria-hidden="true" />
               </div>
-              <h1 className="text-2xl font-bold text-gray-800 mb-2">Oops! Something went wrong</h1>
+              <h1 className="text-2xl font-bold text-gray-800 mb-2">
+                {chunkError ? 'Connection problem' : 'Oops! Something went wrong'}
+              </h1>
               <p className="text-gray-600">
-                We're sorry, but something unexpected happened. Don't worry, your data is safe.
+                {chunkError
+                  ? "We couldn't load part of the app. Please check your connection and try again."
+                  : "We're sorry, but something unexpected happened. Don't worry, your data is safe."}
               </p>
             </div>
 
@@ -60,7 +91,7 @@ class ErrorBoundary extends React.Component {
             <div className="space-y-3">
               <button
                 onClick={this.handleReset}
-                className="w-full bg-gradient-to-r from-pink-500 to-purple-500 text-white py-3 rounded-lg font-semibold hover:shadow-lg transition-all flex items-center justify-center gap-2"
+                className="w-full bg-gradient-to-r from-pink-600 to-purple-600 text-white py-3 rounded-lg font-semibold hover:shadow-lg transition-all flex items-center justify-center gap-2"
               >
                 <RefreshCw size={20} />
                 Try Again

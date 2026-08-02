@@ -38,6 +38,23 @@ export const sanitizeString = (str) => {
     .trim();
 };
 
+// Normalize free text for display or API payloads WITHOUT HTML-escaping.
+// React escapes markup at render time, so escaping here double-encodes
+// ("Ben & Jerry's" would display as "Ben &amp; Jerry&#039;s"). This strips
+// control characters, collapses whitespace, and caps length instead.
+export const normalizeDisplayText = (str, maxLength = 500) => {
+  if (typeof str !== 'string') return '';
+
+  return (
+    str
+      // eslint-disable-next-line no-control-regex -- strips C0/C1 control chars incl. null bytes
+      .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, maxLength)
+  );
+};
+
 // Sanitize email
 export const sanitizeEmail = (email) => {
   if (typeof email !== 'string') return '';
@@ -89,6 +106,7 @@ export const safeUrl = (url) => {
 
 export default {
   sanitizeString,
+  normalizeDisplayText,
   sanitizeEmail,
   sanitizeBarcode,
   escapeHtml,

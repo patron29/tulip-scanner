@@ -1,53 +1,48 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { ArrowLeft, Bell, Shield, Eye, HelpCircle, FileText, Lock, ChevronRight, ToggleLeft, ToggleRight, Check } from 'lucide-react';
+import { loadSettings, saveSettings } from '../utils/settings';
+
+const ToggleSwitch = ({ enabled, onToggle, disabled = false, label }) => (
+  <button
+    onClick={onToggle}
+    disabled={disabled}
+    role="switch"
+    aria-checked={enabled}
+    aria-label={label}
+    className={`transition-all duration-200 ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:scale-110'}`}
+  >
+    {enabled ? (
+      <ToggleRight size={28} className="text-purple-600" aria-hidden="true" />
+    ) : (
+      <ToggleLeft size={28} className="text-gray-400" aria-hidden="true" />
+    )}
+  </button>
+);
 
 const SettingsScreen = ({ user, setCurrentScreen, onShowTerms, onShowPrivacy, settings, updateSettings }) => {
-  // Load settings from localStorage on mount
-  useEffect(() => {
-    if (!settings && !updateSettings) {
-      const savedSettings = localStorage.getItem('tulipSettings');
-      if (savedSettings) {
-        setLocalSettings(JSON.parse(savedSettings));
-      }
-    }
-  }, [settings, updateSettings]);
-
-  // Local settings state if not provided from parent
-  const [localSettings, setLocalSettings] = useState(() => {
-    const savedSettings = localStorage.getItem('tulipSettings');
-    return savedSettings ? JSON.parse(savedSettings) : {
-      notifications: {
-        priceAlerts: user?.tier === 'premium',
-        scanReminders: true,
-        promotions: false,
-        appUpdates: true
-      },
-      privacy: {
-        shareAnalytics: true,
-        personalizedAds: false,
-        locationServices: true
-      },
-      display: {
-        darkMode: false,
-        compactView: false,
-        showPrices: true
-      }
-    };
-  });
+  // Local settings state if not provided from parent (crash-safe, merged over defaults)
+  const [localSettings, setLocalSettings] = useState(loadSettings);
 
   // Use provided settings or local state
   const activeSettings = settings || localSettings;
   const setSettings = updateSettings || setLocalSettings;
-  
+
   // State for showing save confirmation
   const [showSaved, setShowSaved] = useState(false);
+  const savedTimeoutRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (savedTimeoutRef.current) clearTimeout(savedTimeoutRef.current);
+    };
+  }, []);
 
   const toggleSetting = (category, setting) => {
     // Don't allow toggling price alerts if not premium
     if (category === 'notifications' && setting === 'priceAlerts' && user?.tier !== 'premium') {
       return;
     }
-    
+
     const newSettings = {
       ...activeSettings,
       [category]: {
@@ -56,28 +51,18 @@ const SettingsScreen = ({ user, setCurrentScreen, onShowTerms, onShowPrivacy, se
       }
     };
     setSettings(newSettings);
-    
-    // Save to localStorage
-    localStorage.setItem('tulipSettings', JSON.stringify(newSettings));
-    
+
+    // Persist directly only when managing settings locally; the parent's
+    // updateSettings already saves.
+    if (!updateSettings) {
+      saveSettings(newSettings);
+    }
+
     // Show saved indicator
     setShowSaved(true);
-    setTimeout(() => setShowSaved(false), 2000);
+    if (savedTimeoutRef.current) clearTimeout(savedTimeoutRef.current);
+    savedTimeoutRef.current = setTimeout(() => setShowSaved(false), 2000);
   };
-
-  const ToggleSwitch = ({ enabled, onToggle, disabled = false }) => (
-    <button 
-      onClick={onToggle} 
-      disabled={disabled}
-      className={`transition-all duration-200 ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:scale-110'}`}
-    >
-      {enabled ? (
-        <ToggleRight size={28} className="text-purple-600" />
-      ) : (
-        <ToggleLeft size={28} className="text-gray-400" />
-      )}
-    </button>
-  );
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-pink-50 via-yellow-50 to-green-50">
@@ -87,8 +72,9 @@ const SettingsScreen = ({ user, setCurrentScreen, onShowTerms, onShowPrivacy, se
           <button
             onClick={() => setCurrentScreen('home')}
             className="text-gray-600 hover:text-gray-800"
+            aria-label="Back to home"
           >
-            <ArrowLeft size={24} />
+            <ArrowLeft size={24} aria-hidden="true" />
           </button>
           <h2 className="text-lg font-semibold">Settings</h2>
           <div className="w-6" />
@@ -98,8 +84,8 @@ const SettingsScreen = ({ user, setCurrentScreen, onShowTerms, onShowPrivacy, se
       <div className="max-w-md mx-auto p-4 space-y-4">
         {/* Save Confirmation */}
         {showSaved && (
-          <div className="fixed top-20 right-4 bg-green-500 text-white px-4 py-2 rounded-lg shadow-lg flex items-center gap-2 z-50 animate-pulse">
-            <Check size={16} />
+          <div role="status" className="fixed top-20 right-4 bg-green-600 text-white px-4 py-2 rounded-lg shadow-lg flex items-center gap-2 z-50 animate-pulse motion-reduce:animate-none">
+            <Check size={16} aria-hidden="true" />
             <span className="text-sm font-medium">Settings saved!</span>
           </div>
         )}
@@ -121,6 +107,7 @@ const SettingsScreen = ({ user, setCurrentScreen, onShowTerms, onShowPrivacy, se
               <ToggleSwitch 
                 enabled={activeSettings.notifications.priceAlerts}
                 onToggle={() => toggleSetting('notifications', 'priceAlerts')}
+                label="Price drop alerts"
                 disabled={user?.tier !== 'premium'}
               />
             </div>
@@ -133,6 +120,7 @@ const SettingsScreen = ({ user, setCurrentScreen, onShowTerms, onShowPrivacy, se
               <ToggleSwitch 
                 enabled={activeSettings.notifications.scanReminders}
                 onToggle={() => toggleSetting('notifications', 'scanReminders')}
+                label="Scan reminders"
               />
             </div>
 
@@ -144,6 +132,7 @@ const SettingsScreen = ({ user, setCurrentScreen, onShowTerms, onShowPrivacy, se
               <ToggleSwitch 
                 enabled={activeSettings.notifications.promotions}
                 onToggle={() => toggleSetting('notifications', 'promotions')}
+                label="Promotions and offers"
               />
             </div>
 
@@ -155,6 +144,7 @@ const SettingsScreen = ({ user, setCurrentScreen, onShowTerms, onShowPrivacy, se
               <ToggleSwitch 
                 enabled={activeSettings.notifications.appUpdates}
                 onToggle={() => toggleSetting('notifications', 'appUpdates')}
+                label="App updates"
               />
             </div>
           </div>
@@ -176,6 +166,7 @@ const SettingsScreen = ({ user, setCurrentScreen, onShowTerms, onShowPrivacy, se
               <ToggleSwitch 
                 enabled={activeSettings.privacy.shareAnalytics}
                 onToggle={() => toggleSetting('privacy', 'shareAnalytics')}
+                label="Share analytics"
               />
             </div>
 
@@ -187,6 +178,7 @@ const SettingsScreen = ({ user, setCurrentScreen, onShowTerms, onShowPrivacy, se
               <ToggleSwitch 
                 enabled={activeSettings.privacy.personalizedAds}
                 onToggle={() => toggleSetting('privacy', 'personalizedAds')}
+                label="Personalized ads"
               />
             </div>
 
@@ -198,6 +190,7 @@ const SettingsScreen = ({ user, setCurrentScreen, onShowTerms, onShowPrivacy, se
               <ToggleSwitch 
                 enabled={activeSettings.privacy.locationServices}
                 onToggle={() => toggleSetting('privacy', 'locationServices')}
+                label="Location services"
               />
             </div>
           </div>
@@ -219,6 +212,7 @@ const SettingsScreen = ({ user, setCurrentScreen, onShowTerms, onShowPrivacy, se
               <ToggleSwitch 
                 enabled={activeSettings.display.darkMode}
                 onToggle={() => toggleSetting('display', 'darkMode')}
+                label="Dark mode"
               />
             </div>
 
@@ -230,6 +224,7 @@ const SettingsScreen = ({ user, setCurrentScreen, onShowTerms, onShowPrivacy, se
               <ToggleSwitch 
                 enabled={activeSettings.display.compactView}
                 onToggle={() => toggleSetting('display', 'compactView')}
+                label="Compact view"
               />
             </div>
 
@@ -241,6 +236,7 @@ const SettingsScreen = ({ user, setCurrentScreen, onShowTerms, onShowPrivacy, se
               <ToggleSwitch 
                 enabled={activeSettings.display.showPrices}
                 onToggle={() => toggleSetting('display', 'showPrices')}
+                label="Show prices"
               />
             </div>
           </div>
@@ -286,8 +282,8 @@ const SettingsScreen = ({ user, setCurrentScreen, onShowTerms, onShowPrivacy, se
 
             <div className="pt-4 border-t border-gray-200">
               <div className="text-center">
-                <p className="text-sm text-gray-600">Tulip Version 1.0.0</p>
-                <p className="text-xs text-gray-500 mt-1">© 2025 Tulip App</p>
+                <p className="text-sm text-gray-600">Tulip Version 2.0.0</p>
+                <p className="text-xs text-gray-500 mt-1">© 2026 Tulip App</p>
               </div>
             </div>
           </div>
@@ -300,6 +296,11 @@ const SettingsScreen = ({ user, setCurrentScreen, onShowTerms, onShowPrivacy, se
               if (window.confirm('This will clear all cached data and reset your settings. Are you sure?')) {
                 localStorage.removeItem('tulipSettings');
                 localStorage.removeItem('user');
+                localStorage.removeItem('token');
+                localStorage.removeItem('tulip_saved_products');
+                Object.keys(localStorage)
+                  .filter((key) => key.startsWith('rateLimit_'))
+                  .forEach((key) => localStorage.removeItem(key));
                 window.location.reload();
               }
             }}

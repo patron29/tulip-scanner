@@ -128,7 +128,7 @@ const UpgradeModal = ({ onClose, onUpgrade }) => {
                         className={`w-full py-3 rounded-lg font-semibold transition-all ${
                           isPremium
                             ? 'bg-white text-indigo-600 hover:bg-gray-100'
-                            : 'bg-gradient-to-r from-pink-500 to-purple-500 text-white hover:shadow-lg'
+                            : 'bg-gradient-to-r from-pink-600 to-purple-600 text-white hover:shadow-lg'
                         }`}
                         aria-label={`${tier.price === 0 ? 'Downgrade' : 'Upgrade'} to ${tier.name} plan`}
                       >

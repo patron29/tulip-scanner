@@ -218,7 +218,7 @@ const ProductDetailScreen = ({
             </p>
             <button 
               onClick={() => setShowUpgrade && setShowUpgrade(true)}
-              className="bg-gradient-to-r from-pink-500 to-purple-500 text-white px-6 py-2 rounded-full text-sm font-semibold hover:shadow-lg transition-all"
+              className="bg-gradient-to-r from-pink-600 to-purple-600 text-white px-6 py-2 rounded-full text-sm font-semibold hover:shadow-lg transition-all"
             >
               Upgrade to View
             </button>
@@ -255,7 +255,7 @@ const ProductDetailScreen = ({
             </p>
             <button
               onClick={() => setShowUpgrade && setShowUpgrade(true)}
-              className="bg-gradient-to-r from-pink-500 to-purple-500 text-white px-6 py-2 rounded-full text-sm font-semibold hover:shadow-lg transition-all"
+              className="bg-gradient-to-r from-pink-600 to-purple-600 text-white px-6 py-2 rounded-full text-sm font-semibold hover:shadow-lg transition-all"
             >
               Upgrade Now
             </button>
@@ -304,7 +304,7 @@ const ProductDetailScreen = ({
             </div>
             <button 
               onClick={() => setShowUpgrade && setShowUpgrade(true)}
-              className="mt-4 bg-gradient-to-r from-pink-500 to-purple-500 text-white px-6 py-2 rounded-full text-sm font-semibold hover:shadow-lg transition-all"
+              className="mt-4 bg-gradient-to-r from-pink-600 to-purple-600 text-white px-6 py-2 rounded-full text-sm font-semibold hover:shadow-lg transition-all"
             >
               View All Plans
             </button>

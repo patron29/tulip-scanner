@@ -1,5 +1,65 @@
 # Changelog
 
+## [2.1.0] - 2026-07-08
+
+### Fixed
+- **Camera scanning could never start**: the scanner container div was only
+  rendered after loading finished, but `Html5Qrcode` is constructed (and throws)
+  during loading. The container is now always mounted, with UI overlaid on top.
+- **Unmount during camera start** no longer leaves the camera streaming: the
+  scanner service tracks in-flight starts and shuts down orphaned streams.
+- **Failed scans no longer strand the scanner screen**: scan errors now render
+  on the scanner screen with a "Scan Again" retry (previously they were only
+  visible on the home screen while the camera silently stopped).
+- **Double HTML-escaping corrupted displayed text** ("Ben &amp; Jerry's"):
+  product names, brands, ingredients, and user names are now normalized without
+  HTML-encoding (React escapes at render time); URLs still go through `safeUrl`.
+- **Sign-in no longer enforces the registration password-strength policy**,
+  which locked out accounts created under older rules.
+- **Saved products** now persist deletions of the last item and are cleared
+  from memory on logout (previously the next user could inherit them).
+- **Stale price comparisons and coupons** from the previous product are cleared
+  when a new product is scanned.
+- **Pull-to-refresh** uses native non-passive touch listeners (React registers
+  `touchmove` passively, making `preventDefault()` a no-op).
+- **Settings** parsing is crash-safe and merges stored values over defaults;
+  "Clear Cache & Data" now clears the auth token and saved products too.
+- `validateBarcode` no longer throws on non-string input.
+
+### Added
+- **PWA service worker** (vite-plugin-pwa, auto-update): offline app shell,
+  prompt-free updates after deploys.
+- **Chunk-load failure recovery** in ErrorBoundary: one automatic reload after
+  a deploy invalidates hashed chunks, then a friendly error screen.
+- **CI workflow** (GitHub Actions): lint + tests + build; `engines` field and
+  `.nvmrc` pin the Node version.
+- **Accessibility pass**: dialog semantics + focus traps + Escape handling on
+  all modals; labeled form fields with linked, announced errors; `role=switch`
+  toggles; keyboard-accessible product rows and coupon cards; aria-labels on
+  icon-only buttons; live regions for scanner/loading/error states; document
+  title + focus management on navigation; `prefers-reduced-motion` respected;
+  AA-contrast CTA gradients and error text.
+- **73 new tests** (84 total): validation, sanitization, settings persistence,
+  price/coupon math, text utils, product service (mocked fetch), scanner
+  lifecycle races, ScannerScreen regression tests, ErrorBoundary.
+- `LICENSE` file (MIT), Open Graph/Twitter meta tags.
+
+### Changed
+- **ESLint 9 flat config** (`eslint.config.js`), replacing EOL ESLint 8.
+- **Production builds no longer ship source maps** (`VITE_SOURCEMAP=true` to
+  re-enable) and icons are properly sized (4.4 MB of duplicate 1024×1024 PNGs
+  replaced by real 32/180/192/512 px versions — ~60% smaller deploys).
+- `.env`/`.env.example` migrated from CRA-era `REACT_APP_*`/`SSL_CRT_FILE`
+  names (which Vite ignored) to working `VITE_*` equivalents.
+- Main app chunks are prefetched during the splash screen.
+
+### Removed
+- Dead code: `AppRouter.jsx` (unused react-router copy), `RouterContext.jsx`,
+  `navigationService.js`, `DarkModeStyles.jsx` (519-line stale fork),
+  `TestNavigationButton.jsx`, empty `PricingPlans.js`, `logo.svg`, CRA-era
+  `public/index.html` (with its Tailwind CDN script), CRA logo PNGs, unused
+  helper exports, and the CRA `browserslist` block.
+
 ## [2.0.0] - 2026-05-27
 
 ### Changed

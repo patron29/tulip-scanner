@@ -33,6 +33,34 @@ const AppHeader = ({ onShowLogin }) => {
     };
   }, [showUserMenu]);
 
+  // Menu keyboard support: Escape closes and restores focus to the trigger,
+  // ArrowUp/ArrowDown move between menu items.
+  useEffect(() => {
+    if (!showUserMenu) return;
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setShowUserMenu(false);
+        buttonRef.current?.focus();
+        return;
+      }
+
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        const items = menuRef.current?.querySelectorAll('[role="menuitem"]');
+        if (!items || items.length === 0) return;
+        event.preventDefault();
+
+        const currentIndex = Array.from(items).indexOf(document.activeElement);
+        const delta = event.key === 'ArrowDown' ? 1 : -1;
+        const nextIndex = (currentIndex + delta + items.length) % items.length;
+        items[nextIndex].focus();
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [showUserMenu]);
+
   // Adjust menu position to prevent overflow
   useEffect(() => {
     if (showUserMenu && menuRef.current) {
@@ -88,10 +116,12 @@ const AppHeader = ({ onShowLogin }) => {
               {/* User Menu */}
               <div className="relative">
                 <button
+                  id="user-menu-button"
                   ref={buttonRef}
                   onClick={toggleUserMenu}
                   className="flex items-center gap-1 sm:gap-2 text-sm p-1 sm:p-2 hover:bg-gray-50 rounded-lg transition-colors"
                   aria-label="User menu"
+                  aria-haspopup="menu"
                   aria-expanded={showUserMenu}
                 >
                   <div className="w-8 h-8 bg-gradient-to-r from-pink-400 to-purple-400 rounded-full flex items-center justify-center text-white text-xs font-semibold flex-shrink-0">
@@ -229,7 +259,7 @@ const AppHeader = ({ onShowLogin }) => {
                       window.tulipShowUpgrade();
                     }
                   }}
-                  className="ml-2 text-xs bg-gradient-to-r from-pink-500 to-purple-500 text-white px-3 py-1.5 rounded-full font-medium hover:shadow-lg transition-all hidden sm:block"
+                  className="ml-2 text-xs bg-gradient-to-r from-pink-600 to-purple-600 text-white px-3 py-1.5 rounded-full font-medium hover:shadow-lg transition-all hidden sm:block"
                   aria-label="Upgrade plan"
                 >
                   Upgrade

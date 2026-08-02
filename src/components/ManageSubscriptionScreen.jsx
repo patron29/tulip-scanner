@@ -46,8 +46,9 @@ const ManageSubscriptionScreen = ({ setCurrentScreen }) => {
           <button
             onClick={() => setCurrentScreen('home')}
             className="text-purple-600"
+            aria-label="Back to home"
           >
-            <ArrowLeft size={24} />
+            <ArrowLeft size={24} aria-hidden="true" />
           </button>
           <h2 className="text-lg font-semibold">Manage Subscription</h2>
           <div className="w-6" />
@@ -278,7 +279,7 @@ const ManageSubscriptionScreen = ({ setCurrentScreen }) => {
               </button>
               <button
                 onClick={handleConfirmUpgrade}
-                className="flex-1 py-3 bg-gradient-to-r from-pink-500 to-purple-500 text-white rounded-lg font-medium hover:shadow-lg"
+                className="flex-1 py-3 bg-gradient-to-r from-pink-600 to-purple-600 text-white rounded-lg font-medium hover:shadow-lg"
               >
                 Confirm
               </button>

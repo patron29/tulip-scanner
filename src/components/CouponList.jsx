@@ -17,6 +17,7 @@ const CouponList = ({ availableCoupons, appliedCoupon, setAppliedCoupon, setAvai
             setAppliedCoupon(null);
           }}
           className="text-sm text-gray-500 hover:text-gray-700"
+          aria-label="Clear coupons"
         >
           Clear
         </button>
@@ -24,9 +25,11 @@ const CouponList = ({ availableCoupons, appliedCoupon, setAppliedCoupon, setAvai
       
       <div className="space-y-3">
         {availableCoupons.map((coupon) => (
-          <div
+          <button
             key={coupon.id}
-            className={`border rounded-lg p-4 cursor-pointer transition-all ${
+            type="button"
+            aria-pressed={appliedCoupon?.id === coupon.id}
+            className={`w-full text-left border rounded-lg p-4 cursor-pointer transition-all ${
               appliedCoupon?.id === coupon.id 
                 ? 'border-purple-500 bg-purple-50' 
                 : 'border-gray-200 hover:border-purple-300'
@@ -60,7 +63,7 @@ const CouponList = ({ availableCoupons, appliedCoupon, setAppliedCoupon, setAvai
                 )}
               </div>
             </div>
-          </div>
+          </button>
         ))}
       </div>
     </div>

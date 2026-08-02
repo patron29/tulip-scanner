@@ -1,5 +1,6 @@
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
+import { VitePWA } from 'vite-plugin-pwa';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -25,7 +26,21 @@ export default defineConfig(({ mode }) => {
   const apiTarget = env.VITE_API_PROXY_TARGET || 'https://localhost:5001';
 
   return {
-    plugins: [react()],
+    plugins: [
+      react(),
+      // Service worker: precaches the app shell so the installed PWA works
+      // offline and stale chunks are replaced promptly after each deploy.
+      VitePWA({
+        registerType: 'autoUpdate',
+        // public/manifest.json is the source of truth; don't generate one.
+        manifest: false,
+        workbox: {
+          globPatterns: ['**/*.{js,css,html,ico,png,svg,json,webmanifest}'],
+          // Never serve the SPA shell for API calls
+          navigateFallbackDenylist: [/^\/api\//],
+        },
+      }),
+    ],
 
     server: {
       // 0.0.0.0 so the dev server is reachable from a phone on the same network.
@@ -45,7 +60,9 @@ export default defineConfig(({ mode }) => {
 
     build: {
       outDir: 'build',
-      sourcemap: true,
+      // No source maps in production artifacts: they ship the full original
+      // source. Set VITE_SOURCEMAP=true locally to debug a prod build.
+      sourcemap: env.VITE_SOURCEMAP === 'true',
     },
 
     // Reuse the project's existing test setup under Vitest.
@@ -57,7 +74,7 @@ export default defineConfig(({ mode }) => {
       coverage: {
         provider: 'v8',
         reporter: ['text', 'html'],
-        exclude: ['src/reportWebVitals.js', 'src/setupTests.js', '**/*.test.{js,jsx}'],
+        exclude: ['src/setupTests.js', '**/*.test.{js,jsx}'],
       },
     },
   };

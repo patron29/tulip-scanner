@@ -1,7 +1,7 @@
 // Scan Service - Connects to Backend API
 import { config } from '../utils/config';
 import { logger } from '../utils/logger';
-import { sanitizeBarcode, sanitizeString } from '../utils/sanitize';
+import { sanitizeBarcode, normalizeDisplayText } from '../utils/sanitize';
 
 const API_BASE_URL = config.apiUrl;
 
@@ -56,9 +56,10 @@ export const scanService = {
         throw new Error('No token found. Please login.');
       }
 
-      // Sanitize inputs
+      // Sanitize inputs. normalizeDisplayText (not HTML-escaping) so the name
+      // stored server-side is the real product name, not an entity-encoded copy.
       const sanitizedBarcode = sanitizeBarcode(barcode);
-      const sanitizedProductName = sanitizeString(productName);
+      const sanitizedProductName = normalizeDisplayText(productName);
 
       // Validate inputs
       if (!sanitizedBarcode) {
