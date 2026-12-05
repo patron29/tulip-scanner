@@ -62,3 +62,21 @@ Config lives in `server/.env` (not committed): `PORT=5001`,
   (the app itself) and required `http-proxy-middleware`, which is
   not installed. The proxy was removed; the app calls the backend
   directly.
+
+## Cleanup, 2026-12-05
+
+- Removed dead code: `client/src/components/AppRouter.js`
+  (react-router-based router, never imported; its `react-router-dom`
+  dependency was never installed), `client/src/contexts/RouterContext.js`
+  + `client/src/services/navigationService.js` (only referenced each
+  other), `client/src/components/TestNavigationButton.js` (unreferenced),
+  `client/src/components/test.ts` (commented-out Angular code), and
+  the empty `server/routes/users.js` (0 bytes, never mounted).
+  Navigation is state-based via `App.js` / `AppContent.js`.
+- Server default port is now 5001 (was 5000), matching the README,
+  the frontend services, and `render.yaml` expectations.
+- `npm test` in `server/` now runs the Jest suite; the old MongoDB
+  connection check moved to `npm run test:connection`.
+- Removed the unused gh-pages deploy path (`predeploy`/`deploy`
+  scripts + `gh-pages` devDependency); Vercel is the only deploy
+  target for the frontend.
