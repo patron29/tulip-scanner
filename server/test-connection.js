@@ -17,10 +17,7 @@ const testConnection = async () => {
   // Test MongoDB connection
   console.log('Testing MongoDB connection...');
   try {
-    await mongoose.connect(process.env.MONGODB_URI, {
-      useNewUrlParser: true,
-      useUnifiedTopology: true,
-    });
+    await mongoose.connect(process.env.MONGODB_URI);
     console.log('✅ MongoDB connection successful!\n');
     
     // Test database operations

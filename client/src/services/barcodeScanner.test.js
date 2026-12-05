@@ -1,10 +1,9 @@
 import barcodeScanner from './barcodeScanner';
+import { BrowserMultiFormatReader } from '@zxing/browser';
 
 jest.mock('@zxing/browser', () => ({
   BrowserMultiFormatReader: jest.fn(),
 }));
-
-import { BrowserMultiFormatReader } from '@zxing/browser';
 
 const flush = (ms = 50) => new Promise((resolve) => setTimeout(resolve, ms));
 

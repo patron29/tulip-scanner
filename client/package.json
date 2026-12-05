@@ -6,15 +6,15 @@
   "author": "Tulip Team",
   "license": "MIT",
   "dependencies": {
-    "@capacitor/cli": "^7.4.2",
-    "@capacitor/core": "^7.4.2",
-    "@testing-library/dom": "^10.4.0",
+    "@capacitor/cli": "^9.0.0",
+    "@capacitor/core": "^9.0.0",
+    "@testing-library/dom": "^10.4.2",
     "@zxing/browser": "^0.2.1",
-    "lucide-react": "^0.525.0",
-    "react": "^19.1.0",
-    "react-dom": "^19.1.0",
+    "lucide-react": "^1.86.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "react-scripts": "5.0.1",
-    "web-vitals": "^3.5.2"
+    "web-vitals": "^6.2.3"
   },
   "scripts": {
     "start": "react-scripts start",
@@ -24,9 +24,7 @@
     "eject": "react-scripts eject",
     "lint": "eslint src --ext .js,.jsx",
     "lint:fix": "eslint src --ext .js,.jsx --fix",
-    "analyze": "source-map-explorer 'build/static/js/*.js'",
-    "predeploy": "npm run build",
-    "deploy": "gh-pages -d build"
+    "analyze": "source-map-explorer 'build/static/js/*.js'"
   },
   "eslintConfig": {
     "extends": [
@@ -60,11 +58,20 @@
     ]
   },
   "devDependencies": {
-    "@testing-library/jest-dom": "^6.9.1",
-    "@testing-library/react": "^16.3.0",
-    "@testing-library/user-event": "^14.6.1",
-    "gh-pages": "^6.1.1",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.14",
     "source-map-explorer": "^2.5.3"
+  },
+  "overrides": {
+    "cross-spawn": "^7.1.2",
+    "proxy-addr": "^2.0.8",
+    "websocket-driver": "^0.8.0",
+    "shell-quote": "1.11.0",
+    "tar": "^8.0.0",
+    "node-forge": "^1.4.4",
+    "postcss": "^8.5.34",
+    "qs": "^6.17.1"
   },
   "jest": {
     "coveragePathIgnorePatterns": [

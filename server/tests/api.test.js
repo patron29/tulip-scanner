@@ -10,10 +10,7 @@ let userId;
 
 beforeAll(async () => {
   // Connect to test database
-  await mongoose.connect(process.env.MONGODB_TEST_URI || 'mongodb://localhost:27017/tulip_test', {
-    useNewUrlParser: true,
-    useUnifiedTopology: true,
-  });
+  await mongoose.connect(process.env.MONGODB_TEST_URI || 'mongodb://localhost:27017/tulip_test');
 });
 
 afterAll(async () => {
