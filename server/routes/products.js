@@ -79,6 +79,8 @@ router.get('/scan/:barcode', auth, async (req, res) => {
 
 // Helper function to fetch from external API
 async function fetchFromExternalAPI(barcode) {
+  // Tests must be deterministic and offline: never call Open Food Facts.
+  if (process.env.NODE_ENV === 'test') return null;
   try {
     // Option 1: Open Food Facts API (free, no key needed)
     const response = await fetch(

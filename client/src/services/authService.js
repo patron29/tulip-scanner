@@ -1,6 +1,6 @@
 /* eslint-disable no-console */
 // Authentication Service - Connects to Backend API
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5001/api';
+import { API_BASE_URL, apiFetch } from './apiBase';
 
 // Validate email format
 const validateEmail = (email) => {
@@ -72,7 +72,7 @@ export const authService = {
     try {
       console.log('Sending signup request to backend...');
       
-      const response = await fetch(`${API_BASE_URL}/auth/signup`, {
+      const response = await apiFetch(`${API_BASE_URL}/auth/signup`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -119,7 +119,7 @@ export const authService = {
     try {
       console.log('Sending login request to backend...');
       
-      const response = await fetch(`${API_BASE_URL}/auth/login`, {
+      const response = await apiFetch(`${API_BASE_URL}/auth/login`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -183,7 +183,7 @@ export const authService = {
 
       console.log(`Sending ${provider} login request to backend...`);
 
-      const response = await fetch(endpoint, {
+      const response = await apiFetch(endpoint, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -230,7 +230,7 @@ export const authService = {
         throw new Error('No token found');
       }
 
-      const response = await fetch(`${API_BASE_URL}/auth/me`, {
+      const response = await apiFetch(`${API_BASE_URL}/auth/me`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
@@ -274,7 +274,7 @@ export const authService = {
         throw new Error('No token found');
       }
 
-      const response = await fetch(`${API_BASE_URL}/auth/upgrade`, {
+      const response = await apiFetch(`${API_BASE_URL}/auth/upgrade`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',

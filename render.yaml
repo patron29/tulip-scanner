@@ -1,15 +1,18 @@
 # Render blueprint for the Tulip backend (server/).
 # Deploy: in Render, New > Blueprint, point it at patron29/tulip-scanner-app.
 # Then set MONGODB_URI (MongoDB Atlas connection string) and FRONTEND_URL
-# (the Vercel frontend URL) in the Render dashboard. JWT_SECRET is generated
-# automatically by Render.
+# (the Vercel frontend URL, no trailing slash) in the Render dashboard.
+# JWT_SECRET is generated automatically by Render.
+# Full click-by-click steps: docs/DEPLOY.md
 services:
   - type: web
     name: tulip-backend
     runtime: node
+    plan: free
     rootDir: server
     buildCommand: npm install
     startCommand: node server.js
+    healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
         value: production

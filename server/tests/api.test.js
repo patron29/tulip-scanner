@@ -166,7 +166,7 @@ describe('Scans', () => {
       .set('Authorization', `Bearer ${authToken}`)
       .send(scanData);
 
-    expect(res.statusCode).toBe(200);
+    expect(res.statusCode).toBe(201);
     expect(res.body.success).toBe(true);
     expect(res.body.data.scan).toBeDefined();
     expect(res.body.data.scansRemaining).toBeDefined();
@@ -179,8 +179,9 @@ describe('Scans', () => {
 
     expect(res.statusCode).toBe(200);
     expect(res.body.success).toBe(true);
-    expect(Array.isArray(res.body.data)).toBe(true);
-    expect(res.body.data.length).toBeGreaterThan(0);
+    expect(Array.isArray(res.body.data.scans)).toBe(true);
+    expect(res.body.data.scans.length).toBeGreaterThan(0);
+    expect(res.body.data.count).toBe(res.body.data.scans.length);
   });
 
   test('POST /api/scans should reject unauthenticated request', async () => {

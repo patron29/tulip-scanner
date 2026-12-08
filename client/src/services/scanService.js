@@ -1,5 +1,5 @@
 // Scan Service - Connects to Backend API
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5001/api';
+import { API_BASE_URL, apiFetch } from './apiBase';
 
 export const scanService = {
   // Record a new scan
@@ -11,7 +11,7 @@ export const scanService = {
         throw new Error('No token found. Please login.');
       }
 
-      const response = await fetch(`${API_BASE_URL}/scans`, {
+      const response = await apiFetch(`${API_BASE_URL}/scans`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -46,7 +46,7 @@ export const scanService = {
         throw new Error('No token found. Please login.');
       }
 
-      const response = await fetch(`${API_BASE_URL}/scans/history`, {
+      const response = await apiFetch(`${API_BASE_URL}/scans/history`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',

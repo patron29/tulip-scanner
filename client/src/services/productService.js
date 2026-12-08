@@ -1,5 +1,5 @@
 // Product Service - Connects to Backend API
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5001/api';
+import { API_BASE_URL, apiFetch } from './apiBase';
 
 export const productService = {
   // Get product information by barcode
@@ -11,7 +11,7 @@ export const productService = {
         throw new Error('No token found. Please login.');
       }
 
-      const response = await fetch(`${API_BASE_URL}/products/${barcode}`, {
+      const response = await apiFetch(`${API_BASE_URL}/products/${barcode}`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
@@ -44,7 +44,7 @@ export const productService = {
         throw new Error('No token found. Please login.');
       }
 
-      const response = await fetch(`${API_BASE_URL}/products/search?q=${encodeURIComponent(query)}`, {
+      const response = await apiFetch(`${API_BASE_URL}/products/search?q=${encodeURIComponent(query)}`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
