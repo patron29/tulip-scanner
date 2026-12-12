@@ -23,7 +23,7 @@ A React-based product scanner PWA: scan barcodes with the camera, compare prices
 - **Styling**: Tailwind CSS 3, compiled at build time (PostCSS)
 - **Icons**: Lucide React
 - **Auth**: JWT against the Tulip backend (`/api` proxy in dev)
-- **Testing**: Vitest 4 + React Testing Library (84 tests)
+- **Testing**: Vitest 4 + React Testing Library (85 tests)
 - **Linting**: ESLint 9 (flat config) + react + react-hooks
 
 ## 📋 Prerequisites
