@@ -1,0 +1,62 @@
+# tulip-backend — .skills system config.
+# Every value below traces to a real repo file.
+
+project: tulip-backend
+version: 0.1.0
+root_index: SKILLS.md
+config: .skills/config.yaml
+
+sources:
+  - SKILLS.md
+  - README.md
+  - START_HERE.md
+  - SETUP_GUIDE.md
+  - AUTOMATION_OVERVIEW.md
+  - package.json
+  - jest.config.js
+  - server.js
+  - .muse/skills/tulip-backend/SKILL.md
+
+paths:
+  rules:
+    - .skills/rules/coding-standards.md
+    - .skills/rules/testing-guidelines.md
+    - .skills/rules/security-rules.md
+  agents:
+    - .skills/agents/code-reviewer.md
+    - .skills/agents/test-generator.md
+    - .skills/agents/refactor-specialist.md
+    - .skills/agents/security-auditor.md
+  prompts:
+    - .skills/prompts/adr-generator.prompt.md
+    - .skills/prompts/bug-analysis.prompt.md
+    - .skills/prompts/skills/tulip-backend.md
+  docs:
+    - SKILLS.md
+    - README.md
+    - START_HERE.md
+    - SETUP_GUIDE.md
+    - AUTOMATION_OVERVIEW.md
+
+gates:
+  # All must pass before submitting. No lint config and no build step
+  # exist in this repo, so the gates are the connection probe, the
+  # endpoint smoke test, and the Jest suite.
+  - command: npm test
+    note: node test-connection.js — MongoDB/connection probe, must succeed
+  - command: ./test-api.sh
+    note: curl-based endpoint smoke test against a running dev server
+  - command: npx jest
+    note: real test suite tests/api.test.js, needs local MongoDB (MONGODB_TEST_URI)
+
+schedules: [] # no cron/CI schedules exist in this repo (no CI config)
+
+protected:
+  - path: scripts/reset-db.js
+    rule: Never run npm run db:reset unasked — it wipes ALL data.
+  - path: .env
+    rule: Auto-generated secrets file, gitignored — never commit it or
+      print its values; only variable names may be quoted.
+  - path: .env.backup
+    rule: Secret-adjacent file holding JWT_SECRET + MONGODB_URI template
+      keys — do not add real values or commit it with real values.
