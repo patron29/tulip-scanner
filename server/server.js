@@ -56,8 +56,9 @@ app.use((req, res) => {
 // Export app for testing
 module.exports = app;
 
-// Start server only if not in test mode
-if (process.env.NODE_ENV !== 'test') {
+// Start server only if not in test mode, and never on Vercel — the
+// exported app is the serverless handler there.
+if (process.env.NODE_ENV !== 'test' && !process.env.VERCEL) {
   const PORT = process.env.PORT || 5000;
   app.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);
