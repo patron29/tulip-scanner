@@ -5,32 +5,10 @@ const Product = require('../models/Product');
 const User = require('../models/User');
 const auth = require('../middleware/auth');
 
-// Middleware to verify JWT token
-const verifyToken = async (req, res, next) => {
-  try {
-    const token = req.header('Authorization')?.replace('Bearer ', '');
-    
-    if (!token) {
-      throw new Error();
-    }
-
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    const user = await User.findById(decoded.id);
-    
-    if (!user) {
-      throw new Error();
-    }
-
-    req.user = user;
-    req.token = token;
-    next();
-  } catch (error) {
-    res.status(401).json({ message: 'Please authenticate' });
-  }
-};
+// Auth via shared middleware (sets req.user / req.userId, 401 on failure)
 
 // GET /api/products/scan/:barcode - Scan a product
-router.get('/scan/:barcode', verifyToken, async (req, res) => {
+router.get('/scan/:barcode', auth, async (req, res) => {
   try {
     const { barcode } = req.params;
     const user = req.user;
@@ -128,7 +106,7 @@ async function fetchFromExternalAPI(barcode) {
 }
 
 // GET /api/products/search - Search products
-router.get('/search', verifyToken, async (req, res) => {
+router.get('/search', auth, async (req, res) => {
   try {
     const { q } = req.query;
     
@@ -147,7 +125,7 @@ router.get('/search', verifyToken, async (req, res) => {
 });
 
 // GET /api/products/saved - Get user's saved products
-router.get('/saved', verifyToken, async (req, res) => {
+router.get('/saved', auth, async (req, res) => {
   try {
     const user = await User.findById(req.user.id).populate('savedProducts');
     res.json(user.savedProducts || []);
@@ -157,7 +135,7 @@ router.get('/saved', verifyToken, async (req, res) => {
 });
 
 // POST /api/products/save/:productId - Save a product
-router.post('/save/:productId', verifyToken, async (req, res) => {
+router.post('/save/:productId', auth, async (req, res) => {
   try {
     const { productId } = req.params;
     const user = await User.findById(req.user.id);
@@ -185,7 +163,7 @@ router.post('/save/:productId', verifyToken, async (req, res) => {
 });
 
 // DELETE /api/products/save/:productId - Remove saved product
-router.delete('/save/:productId', verifyToken, async (req, res) => {
+router.delete('/save/:productId', auth, async (req, res) => {
   try {
     const { productId } = req.params;
     const user = await User.findById(req.user.id);
@@ -198,6 +176,19 @@ router.delete('/save/:productId', verifyToken, async (req, res) => {
     res.json({ message: 'Product removed from saved' });
   } catch (error) {
     res.status(500).json({ message: 'Error removing product' });
+  }
+});
+
+// GET /api/products/:barcode - Get product by barcode
+router.get('/:barcode', auth, async (req, res) => {
+  try {
+    const product = await Product.findOne({ barcode: req.params.barcode });
+    if (!product) {
+      return res.status(404).json({ success: false, message: 'Product not found' });
+    }
+    res.json({ success: true, data: product });
+  } catch (error) {
+    res.status(500).json({ success: false, message: 'Error fetching product' });
   }
 });
 

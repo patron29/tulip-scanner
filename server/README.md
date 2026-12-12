@@ -52,7 +52,8 @@ After setup, you have these commands available:
 ```bash
 npm run dev          # Start development server with auto-reload
 npm start            # Start production server
-npm test             # Test MongoDB connection and config
+npm test             # Run Jest API tests (requires local MongoDB on mongodb://localhost:27017/tulip_test)
+npm run test:connection  # Test MongoDB connection and config
 npm run setup        # Verify setup is complete
 npm run db:seed      # Add sample products to database
 npm run db:reset     # Reset database (⚠️ deletes all data)
@@ -209,7 +210,7 @@ Limits are enforced automatically by the backend.
 
 ## 🔧 Configuration
 
-All configuration is in `.env`:
+Copy `.env.example` to `.env` and fill in values (`cp .env.example .env`). All configuration is in `.env`:
 
 ```env
 # Server
@@ -249,7 +250,7 @@ npm run setup        # Verify what's missing
 
 ### Can't connect to MongoDB
 ```bash
-npm test             # Test connection
+npm run test:connection  # Test connection
 ```
 
 **If using local MongoDB:**

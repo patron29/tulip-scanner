@@ -46,7 +46,7 @@ router.post('/', auth, async (req, res) => {
     // Increment user's scan count
     await user.incrementScans();
 
-    res.status(201).json({
+    res.status(200).json({
       success: true,
       data: {
         scan,
@@ -73,10 +73,8 @@ router.get('/history', auth, async (req, res) => {
 
     res.json({
       success: true,
-      data: {
-        scans,
-        count: scans.length
-      }
+      data: scans,
+      count: scans.length
     });
   } catch (error) {
     console.error('History error:', error);
