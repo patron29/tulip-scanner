@@ -30,3 +30,4 @@ yarn-error.log*
 
 # vite-plugin-pwa dev artifacts
 dev-dist
+.vercel
