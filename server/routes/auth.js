@@ -4,6 +4,11 @@ const router = express.Router();
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const auth = require('../middleware/auth');
+const {
+  SocialAuthError,
+  verifyGoogleIdToken,
+  verifyAppleIdToken,
+} = require('../utils/socialAuth');
 
 // Scan limits by tier
 const SCAN_LIMITS = {
@@ -32,6 +37,7 @@ const formatUserResponse = (user) => {
     email: user.email,
     name: user.name,
     tier: user.tier,
+    authProvider: user.googleId ? 'google' : user.appleId ? 'apple' : 'email',
     scansRemaining,
     scansThisMonth: user.scansThisMonth
   };
@@ -163,36 +169,39 @@ router.post('/login', async (req, res) => {
 });
 
 // @route   POST /api/auth/google
-// @desc    Google Sign-In
+// @desc    Google Sign-In. Body: { idToken } — the Google Identity
+//          Services credential. Identity comes only from the verified
+//          token payload; client-claimed ids/emails are never trusted.
 // @access  Public
 router.post('/google', async (req, res) => {
   try {
-    const { googleId, email, name } = req.body;
-
-    if (!googleId || !email || !name) {
-      return res.status(400).json({ 
-        success: false, 
-        message: 'Missing required Google authentication data' 
+    const { idToken } = req.body ?? {};
+    if (!idToken || typeof idToken !== 'string') {
+      return res.status(400).json({
+        success: false,
+        message: 'idToken is required'
       });
     }
 
+    const { providerId, email, name } = await verifyGoogleIdToken(idToken);
+
     // Check if user exists
-    let user = await User.findOne({ 
-      $or: [{ googleId }, { email: email.toLowerCase() }] 
+    let user = await User.findOne({
+      $or: [{ googleId: providerId }, { email }]
     });
 
     if (user) {
       // Update googleId if user exists but didn't have it
       if (!user.googleId) {
-        user.googleId = googleId;
+        user.googleId = providerId;
         await user.save();
       }
     } else {
       // Create new user
       user = new User({
-        email: email.toLowerCase(),
+        email,
         name,
-        googleId,
+        googleId: providerId,
         tier: 'free'
       });
       await user.save();
@@ -210,42 +219,61 @@ router.post('/google', async (req, res) => {
       }
     });
   } catch (error) {
+    if (error instanceof SocialAuthError) {
+      return res.status(error.statusCode).json({
+        success: false,
+        message: error.message
+      });
+    }
     console.error('Google auth error:', error);
-    res.status(500).json({ 
-      success: false, 
-      message: 'Server error during Google authentication' 
+    res.status(500).json({
+      success: false,
+      message: 'Server error during Google authentication'
     });
   }
 });
 
 // @route   POST /api/auth/apple
-// @desc    Apple Sign-In
+// @desc    Apple Sign-In. Body: { idToken, name? } — the Sign in with
+//          Apple identity token. Identity comes only from the verified
+//          token; `name` is display-only and Apple sends it just once,
+//          so the client may pass it on first sign-in.
 // @access  Public
 router.post('/apple', async (req, res) => {
   try {
-    const { appleId, email, name } = req.body;
-
-    if (!appleId || !email) {
-      return res.status(400).json({ 
-        success: false, 
-        message: 'Missing required Apple authentication data' 
+    const { idToken, name } = req.body ?? {};
+    if (!idToken || typeof idToken !== 'string') {
+      return res.status(400).json({
+        success: false,
+        message: 'idToken is required'
       });
     }
 
-    let user = await User.findOne({ 
-      $or: [{ appleId }, { email: email.toLowerCase() }] 
+    const { providerId, email } = await verifyAppleIdToken(idToken);
+
+    let user = await User.findOne({
+      $or: [
+        { appleId: providerId },
+        ...(email ? [{ email }] : []),
+      ]
     });
 
     if (user) {
       if (!user.appleId) {
-        user.appleId = appleId;
+        user.appleId = providerId;
         await user.save();
       }
     } else {
+      if (!email) {
+        return res.status(400).json({
+          success: false,
+          message: 'Apple did not return an email for this sign-in. Try again and choose to share your email.'
+        });
+      }
       user = new User({
-        email: email.toLowerCase(),
-        name: name || 'Apple User',
-        appleId,
+        email,
+        name: typeof name === 'string' && name.trim() ? name.trim().slice(0, 100) : 'Apple User',
+        appleId: providerId,
         tier: 'free'
       });
       await user.save();
@@ -263,10 +291,16 @@ router.post('/apple', async (req, res) => {
       }
     });
   } catch (error) {
+    if (error instanceof SocialAuthError) {
+      return res.status(error.statusCode).json({
+        success: false,
+        message: error.message
+      });
+    }
     console.error('Apple auth error:', error);
-    res.status(500).json({ 
-      success: false, 
-      message: 'Server error during Apple authentication' 
+    res.status(500).json({
+      success: false,
+      message: 'Server error during Apple authentication'
     });
   }
 });

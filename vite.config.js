@@ -70,6 +70,8 @@ export default defineConfig(({ mode }) => {
       globals: true,
       environment: 'jsdom',
       setupFiles: './src/setupTests.js',
+      // Frontend suite only — backend tests run under Jest (npm run test:api).
+      include: ['src/**/*.test.{js,jsx}'],
       css: false,
       coverage: {
         provider: 'v8',

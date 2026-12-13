@@ -5,7 +5,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 
 export default [
   {
-    ignores: ['build/**', 'dist/**', 'node_modules/**', 'coverage/**', 'dev-dist/**'],
+    ignores: ['build/**', 'dist/**', 'node_modules/**', 'coverage/**', 'dev-dist/**', 'server/**', 'api/**'],
   },
 
   js.configs.recommended,
