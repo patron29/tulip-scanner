@@ -204,25 +204,23 @@ export const authService = {
     }
   },
 
-  // Social login (Google/Apple)
-  socialLogin: async (provider, profileData) => {
+  // Social login (Google/Apple). The provider SDK (see socialProviders.js)
+  // produces an ID token; the backend verifies it and returns our JWT.
+  // Identity is never asserted from client-side profile fields.
+  socialLogin: async (provider, idToken, name) => {
     try {
       let endpoint;
       let body;
 
       if (provider === 'google') {
         endpoint = API_BASE_URL + '/auth/google';
-        body = {
-          googleId: profileData.id || profileData.sub,
-          email: sanitizeEmail(profileData.email),
-          name: normalizeDisplayText(profileData.name, 100)
-        };
+        body = { idToken };
       } else if (provider === 'apple') {
         endpoint = API_BASE_URL + '/auth/apple';
         body = {
-          appleId: profileData.id || profileData.sub,
-          email: sanitizeEmail(profileData.email),
-          name: normalizeDisplayText(profileData.name, 100)
+          idToken,
+          // Display-only, first sign-in only. Identity comes from the token.
+          name: name ? normalizeDisplayText(name, 100) : undefined
         };
       } else {
         throw new Error('Unsupported provider');

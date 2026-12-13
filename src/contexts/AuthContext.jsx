@@ -1,5 +1,6 @@
 import React, { createContext, useState, useContext, useEffect, useCallback } from 'react';
 import authService from '../services/authService';
+import { signInWithGoogle, signInWithApple } from '../services/socialProviders';
 import { TIER_FEATURES } from '../utils/tierConfig';
 import { logger } from '../utils/logger';
 
@@ -157,19 +158,32 @@ export const AuthProvider = ({ children }) => {
     }
   }, [normalizeUserData]);
 
-  // Social login.
-  //
-  // SECURITY: the previous implementation forged a fake profile (timestamped
-  // "test.<provider>@example.com") and POSTed it to the real /auth/google and
-  // /auth/apple endpoints. That creates real accounts from a spoofed, entirely
-  // unverified identity — anyone clicking the button is "logged in" as a made-up
-  // user. It is disabled until a genuine OAuth flow (real provider token, server
-  // verified) is wired up. The UI should keep the buttons disabled accordingly.
+  // Social login with a genuine provider flow: the provider SDK produces
+  // an ID token, our backend verifies it (server/utils/socialAuth.js) and
+  // returns our JWT. Until the provider client ids are configured in env,
+  // the SDK helpers throw a clear "not available yet" error.
   const socialLogin = useCallback(async (provider) => {
-    const message = `${provider === 'apple' ? 'Apple' : 'Google'} sign-in is not available yet.`;
-    setError(message);
-    return { success: false, error: message };
-  }, []);
+    setError(null);
+    try {
+      let idToken;
+      let name;
+      if (provider === 'google') {
+        idToken = await signInWithGoogle();
+      } else if (provider === 'apple') {
+        ({ idToken, name } = await signInWithApple());
+      } else {
+        throw new Error('Unsupported provider');
+      }
+      const response = await authService.socialLogin(provider, idToken, name);
+      const normalizedUser = normalizeUserData(response.user);
+      setUser(normalizedUser);
+      return { success: true, user: normalizedUser };
+    } catch (err) {
+      const message = err.message || 'Social login failed. Please try again.';
+      setError(message);
+      return { success: false, error: message };
+    }
+  }, [normalizeUserData]);
 
   // Logout user
   const logout = useCallback(() => {
