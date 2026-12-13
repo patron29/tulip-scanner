@@ -1,0 +1,145 @@
+# Changelog
+
+## [2.1.0] - 2026-07-08
+
+### Fixed
+- **Camera scanning could never start**: the scanner container div was only
+  rendered after loading finished, but `Html5Qrcode` is constructed (and throws)
+  during loading. The container is now always mounted, with UI overlaid on top.
+- **Unmount during camera start** no longer leaves the camera streaming: the
+  scanner service tracks in-flight starts and shuts down orphaned streams.
+- **Failed scans no longer strand the scanner screen**: scan errors now render
+  on the scanner screen with a "Scan Again" retry (previously they were only
+  visible on the home screen while the camera silently stopped).
+- **Double HTML-escaping corrupted displayed text** ("Ben &amp; Jerry's"):
+  product names, brands, ingredients, and user names are now normalized without
+  HTML-encoding (React escapes at render time); URLs still go through `safeUrl`.
+- **Sign-in no longer enforces the registration password-strength policy**,
+  which locked out accounts created under older rules.
+- **Saved products** now persist deletions of the last item and are cleared
+  from memory on logout (previously the next user could inherit them).
+- **Stale price comparisons and coupons** from the previous product are cleared
+  when a new product is scanned.
+- **Pull-to-refresh** uses native non-passive touch listeners (React registers
+  `touchmove` passively, making `preventDefault()` a no-op).
+- **Settings** parsing is crash-safe and merges stored values over defaults;
+  "Clear Cache & Data" now clears the auth token and saved products too.
+- `validateBarcode` no longer throws on non-string input.
+
+### Added
+- **PWA service worker** (vite-plugin-pwa, auto-update): offline app shell,
+  prompt-free updates after deploys.
+- **Chunk-load failure recovery** in ErrorBoundary: one automatic reload after
+  a deploy invalidates hashed chunks, then a friendly error screen.
+- **CI workflow** (GitHub Actions): lint + tests + build; `engines` field and
+  `.nvmrc` pin the Node version.
+- **Accessibility pass**: dialog semantics + focus traps + Escape handling on
+  all modals; labeled form fields with linked, announced errors; `role=switch`
+  toggles; keyboard-accessible product rows and coupon cards; aria-labels on
+  icon-only buttons; live regions for scanner/loading/error states; document
+  title + focus management on navigation; `prefers-reduced-motion` respected;
+  AA-contrast CTA gradients and error text.
+- **73 new tests** (84 total): validation, sanitization, settings persistence,
+  price/coupon math, text utils, product service (mocked fetch), scanner
+  lifecycle races, ScannerScreen regression tests, ErrorBoundary.
+- `LICENSE` file (MIT), Open Graph/Twitter meta tags.
+
+### Changed
+- **ESLint 9 flat config** (`eslint.config.js`), replacing EOL ESLint 8.
+- **Production builds no longer ship source maps** (`VITE_SOURCEMAP=true` to
+  re-enable) and icons are properly sized (4.4 MB of duplicate 1024×1024 PNGs
+  replaced by real 32/180/192/512 px versions — ~60% smaller deploys).
+- `.env`/`.env.example` migrated from CRA-era `REACT_APP_*`/`SSL_CRT_FILE`
+  names (which Vite ignored) to working `VITE_*` equivalents.
+- Main app chunks are prefetched during the splash screen.
+
+### Removed
+- Dead code: `AppRouter.jsx` (unused react-router copy), `RouterContext.jsx`,
+  `navigationService.js`, `DarkModeStyles.jsx` (519-line stale fork),
+  `TestNavigationButton.jsx`, empty `PricingPlans.js`, `logo.svg`, CRA-era
+  `public/index.html` (with its Tailwind CDN script), CRA logo PNGs, unused
+  helper exports, and the CRA `browserslist` block.
+
+## [2.0.0] - 2026-05-27
+
+### Changed
+- **Migrated build tooling from Create React App (react-scripts) to Vite 6.**
+  Eliminated the deprecated CRA/webpack toolchain; `npm audit` went from 50
+  vulnerabilities (25 high) to 0.
+- **Tailwind CSS is now compiled at build time** (PostCSS) instead of injected
+  from a runtime CDN script. Removed an unpinned third-party `<script>`/`<link>`.
+- Migrated the test runner from CRA/Jest to **Vitest 4** (jsdom).
+- Renamed JSX-containing source files from `.js` to `.jsx`.
+- Replaced the CRA `setupProxy.js` with Vite's `server.proxy`; added an optional
+  HTTPS dev server (`VITE_SSL_CERT`/`VITE_SSL_KEY`) and LAN host binding.
+- Env access moved from `process.env.REACT_APP_*` to `import.meta.env.VITE_*`.
+
+### Security
+- Stopped logging JWT tokens and user PII in the auth flows.
+- Added URL protocol validation (`safeUrl`) for external retailer links and
+  product image URLs; sanitized backend-supplied ingredient text.
+- Disabled the fake social login that forged identities to the real auth API.
+
+### Removed
+- Dead files: `reportWebVitals`, `AuthContext.js.bak`, `test.ts`, committed
+  `build/` output, and stale internal audit docs.
+
+## [Unreleased] - 2025-12-04
+
+### Added
+- Environment configuration system with `.env` files
+- Centralized configuration utility (`src/utils/config.js`)
+- Logging utility with environment-aware logging (`src/utils/logger.js`)
+- Input sanitization utilities (`src/utils/sanitize.js`)
+- Network timeout handling (30 seconds)
+- Offline detection and proper error messages
+- Scanner state tracking (`SCANNING`, `PAUSED`, `STOPPED`, `NOT_INITIALIZED`)
+- Comprehensive security documentation (`SECURITY_FIXES.md`)
+
+### Changed
+- **BREAKING:** API URLs now read from environment variables
+- Scanner callbacks now use stable refs to prevent memory leaks
+- User data validation no longer mutates original objects
+- All `console.log` replaced with centralized logger
+- Scanner configuration extracted to constants
+- Error boundary now uses centralized logger
+- Scanner pause/resume now checks initialization state
+- Cleanup functions now properly await async operations
+
+### Fixed
+- API URL mismatch between authService and scanService
+- Memory leak in ScannerScreen component
+- Race condition in scanner cleanup
+- Scanner pause/resume bug when not initialized
+- Direct mutation of user data objects
+- Missing network error handling
+- Missing request timeouts
+- Unsafe console.log usage in production
+
+### Security
+- Added input sanitization for all user inputs
+- Enhanced password validation (already existed, now enforced)
+- XSS prevention through HTML entity escaping
+- Network error handling prevents information leakage
+- Environment variables prevent credential exposure
+- `.env` file added to `.gitignore`
+
+## Configuration Required
+
+Before running the app, copy `.env.example` to `.env` and update with your API URL:
+
+```bash
+cp .env.example .env
+```
+
+Edit `.env`:
+```
+REACT_APP_API_URL=http://your-api-url:5001/api
+REACT_APP_ENV=development
+```
+
+For production:
+```
+REACT_APP_API_URL=https://your-api-url.com/api
+REACT_APP_ENV=production
+```

@@ -1,0 +1,56 @@
+# tulip-scanner-app — .skills system config.
+# Every value below traces to a real repo file.
+
+project: tulip-scanner-app
+version: 0.1.0
+root_index: SKILLS.md
+config: .skills/config.yaml
+
+sources:
+  - SKILLS.md
+  - README.md
+  - SETUP.md
+  - CHANGELOG.md
+  - package.json
+  - vite.config.js
+  - eslint.config.js
+  - index.html
+  - .github/workflows/ci.yml
+
+paths:
+  rules:
+    - .skills/rules/coding-standards.md
+    - .skills/rules/testing-guidelines.md
+    - .skills/rules/security-rules.md
+  agents:
+    - .skills/agents/code-reviewer.md
+    - .skills/agents/test-generator.md
+    - .skills/agents/refactor-specialist.md
+    - .skills/agents/security-auditor.md
+  prompts:
+    - .skills/prompts/adr-generator.prompt.md
+    - .skills/prompts/bug-analysis.prompt.md
+    - .skills/prompts/skills/tulip-scanner-app.md
+  docs:
+    - SKILLS.md
+    - README.md
+    - SETUP.md
+    - CHANGELOG.md
+    - LICENSE
+
+gates:
+  # All must pass before submitting (mirrors .github/workflows/ci.yml:
+  # npm ci -> lint -> test:run -> build).
+  - command: npm run lint
+    note: ESLint, 0 errors expected; warnings advisory
+  - command: npm run test:run
+    note: Vitest run once, README says 84 tests (last full-run result TODO(owner) — not run during scaffold writing)
+  - command: npm run build
+    note: production build into build/ must compile cleanly
+
+schedules: [] # no cron schedules in this repo; CI (.github/workflows/ci.yml)
+  # runs on pushes to main and revamp/** and PRs to main.
+
+protected: [] # no do-not-touch content files; the disabled social-login
+  # stub in src/contexts/AuthContext.jsx must not be re-enabled without
+  # a real, server-verified OAuth flow (see the SECURITY comment there).
