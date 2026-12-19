@@ -1,19 +1,15 @@
 // tests/api.test.js
 const request = require('supertest');
 const mongoose = require('mongoose');
-const app = require('../server'); // We'll need to export app from server.js
+const app = require('../server');
 const User = require('../models/User');
 const Product = require('../models/Product');
 
 let authToken;
-let userId;
 
 beforeAll(async () => {
   // Connect to test database
-  await mongoose.connect(process.env.MONGODB_TEST_URI || 'mongodb://localhost:27017/tulip_test', {
-    useNewUrlParser: true,
-    useUnifiedTopology: true,
-  });
+  await mongoose.connect(process.env.MONGODB_TEST_URI);
 });
 
 afterAll(async () => {
@@ -29,6 +25,7 @@ describe('Health Check', () => {
     expect(res.statusCode).toBe(200);
     expect(res.body.success).toBe(true);
     expect(res.body.message).toBe('Tulip API is running');
+    expect(res.body.database).toBe('connected');
   });
 });
 
@@ -51,7 +48,6 @@ describe('Authentication', () => {
     expect(res.body.data.user.tier).toBe('free');
     
     authToken = res.body.data.token;
-    userId = res.body.data.user.id;
   });
 
   test('POST /api/auth/signup should reject duplicate email', async () => {
@@ -222,32 +218,15 @@ describe('Tier Upgrade', () => {
 });
 
 describe('Social Authentication', () => {
-  test('POST /api/auth/google should authenticate Google user', async () => {
+  // Only a token signed by the provider counts; see utils/socialAuth.test.js
+  // for the token checks themselves.
+  test.each(['google', 'apple'])('POST /api/auth/%s should require an ID token', async (provider) => {
     const res = await request(app)
-      .post('/api/auth/google')
-      .send({
-        googleId: 'google_test_123',
-        email: 'googleuser@test.com',
-        name: 'Google Test User'
-      });
+      .post(`/api/auth/${provider}`)
+      .send({ email: 'test@example.com', name: 'Test User', [`${provider}Id`]: 'test_123' });
 
-    expect(res.statusCode).toBe(200);
-    expect(res.body.success).toBe(true);
-    expect(res.body.data.token).toBeDefined();
-    expect(res.body.data.user.email).toBe('googleuser@test.com');
-  });
-
-  test('POST /api/auth/apple should authenticate Apple user', async () => {
-    const res = await request(app)
-      .post('/api/auth/apple')
-      .send({
-        appleId: 'apple_test_123',
-        email: 'appleuser@test.com',
-        name: 'Apple Test User'
-      });
-
-    expect(res.statusCode).toBe(200);
-    expect(res.body.success).toBe(true);
-    expect(res.body.data.token).toBeDefined();
+    expect(res.statusCode).toBe(400);
+    expect(res.body.success).toBe(false);
+    expect(res.body.data).toBeUndefined();
   });
 });

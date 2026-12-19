@@ -10,30 +10,25 @@ npm install
 
 ### 2. Configure Environment
 
-Copy the example environment file:
-
 ```bash
-cp .env.example .env
+npm run setup:env      # creates .env with a new JWT_SECRET
+npm run setup:check    # says what is still missing
 ```
 
-The defaults work out of the box (the dev server proxies `/api` to the backend).
-To customize, edit `.env`:
-
-```env
-# Backend the dev server proxies /api to:
-VITE_API_PROXY_TARGET=https://192.168.1.248:5001
-# Optionally call the API directly instead of via the proxy:
-# VITE_API_URL=http://192.168.1.248:5001/api
-VITE_ENV=development
-```
+The defaults expect MongoDB on this computer. To use another database, change
+`MONGODB_URI` in `.env`.
 
 ### 3. Run the Application
 
+Use two terminals:
+
 ```bash
-npm run dev
+npm run dev:api        # the API, http://localhost:5001/api
+npm run dev            # the web app, http://localhost:3000
 ```
 
-The app runs at `http://localhost:3000`.
+`npm run db:check` tests the database connection and `npm run db:seed` adds five
+sample products.
 
 ---
 
@@ -44,32 +39,15 @@ Vite only exposes variables prefixed with `VITE_` to the client.
 | Variable | Description | Example |
 |----------|-------------|---------|
 | `VITE_API_URL` | API base URL (defaults to `/api`, served via the proxy) | `https://api.yourserver.com/api` |
-| `VITE_API_PROXY_TARGET` | Where the dev server proxies `/api` | `https://localhost:5001` |
+| `VITE_API_PROXY_TARGET` | Where the dev server proxies `/api` | `http://localhost:5001` |
 | `VITE_ENV` | Environment override (else uses Vite mode) | `development` |
-| `VITE_SSL_CERT` / `VITE_SSL_KEY` | Paths to a cert/key to run the dev server over HTTPS | `.cert/192.168.1.168.pem` |
+| `VITE_SSL_CERT` / `VITE_SSL_KEY` | Paths to a cert/key to run the dev server over HTTPS | `.cert/dev.pem` |
 
 ---
 
 ## Production Deployment
 
-### 1. Update Environment
-
-Update `.env` for production:
-
-```env
-VITE_API_URL=https://api.yourserver.com/api
-VITE_ENV=production
-```
-
-### 2. Build
-
-```bash
-npm run build
-```
-
-### 3. Deploy
-
-Deploy the `build/` folder to your hosting service.
+See [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ---
 
@@ -77,8 +55,6 @@ Deploy the `build/` folder to your hosting service.
 
 Before deploying to production:
 
-- [ ] Update `VITE_API_URL` to an HTTPS URL
-- [ ] Set `VITE_ENV=production`
 - [ ] Ensure `.env` is not committed to git
 - [ ] Test all authentication flows
 - [ ] Test scanner functionality on mobile devices
@@ -96,8 +72,9 @@ Before deploying to production:
 ### Issue: "Unable to connect to server"
 
 **Solution:**
-1. Check that backend server is running
-2. Verify `VITE_API_PROXY_TARGET` (or `VITE_API_URL`) in `.env` is correct
+1. Check that the API is running (`npm run dev:api`) and that
+   `http://localhost:5001/api/health` answers with `"database":"connected"`
+2. If you set `VITE_API_PROXY_TARGET` or `VITE_API_URL` in `.env`, check it
 3. Check network connectivity
 
 ### Issue: Scanner not working
@@ -129,6 +106,7 @@ npm test
 
 # Run tests once / with coverage
 npm run test:run
+npm run test:api
 npm run test:coverage
 
 # Lint code

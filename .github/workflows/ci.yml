@@ -4,7 +4,9 @@ on:
   push:
     branches: [main, 'revamp/**']
   pull_request:
-    branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
   ci:
@@ -23,8 +25,11 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      - name: Test
+      - name: Test the web app
         run: npm run test:run
+
+      - name: Test the API
+        run: npm run test:api
 
       - name: Build
         run: npm run build

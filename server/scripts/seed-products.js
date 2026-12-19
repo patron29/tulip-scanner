@@ -1,5 +1,5 @@
 // Seed database with sample products
-// Run with: npm run db:seed
+// Run from the project root with: npm run db:seed
 
 const mongoose = require('mongoose');
 require('dotenv').config();

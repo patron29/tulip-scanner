@@ -39,17 +39,20 @@ everything an agent needs for this repo.
 
 ```bash
 npm install     # install dependencies
-npm run dev         # dev server at http://localhost:5173
-npm run build       # production build
-npm run start:api       # serve the production build
-npm run test:run        # full test suite (85 frontend tests via npm run test:run)
+npm run setup:env   # create .env with a new JWT_SECRET
+npm run dev         # web app at http://localhost:3000
+npm run dev:api     # API at http://localhost:5001/api, restarts on changes
+npm run build       # production build of the web app
+npm run start:api   # API without restarts
+npm run test:run    # web app tests (Vitest)
+npm run test:api    # API tests (Jest, in-memory MongoDB)
 npx vitest  # watch mode
 npm run test:coverage    # coverage report
 npm run lint        # lint — errors fail, warnings do not
 ```
 
-Before submitting any change, run `npm run test:run`, `npm run build`, and
-`npm run lint` — all three must pass.
+Before submitting any change, run `npm run test:run`, `npm run test:api`,
+`npm run build`, and `npm run lint` — all four must pass.
 
 ## Links
 

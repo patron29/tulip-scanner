@@ -22,8 +22,8 @@ export default defineConfig(({ mode }) => {
     }
   }
 
-  // Backend API target; the dev proxy forwards /api here.
-  const apiTarget = env.VITE_API_PROXY_TARGET || 'https://localhost:5001';
+  // The dev proxy forwards /api here. Same default port as server/server.js.
+  const apiTarget = env.VITE_API_PROXY_TARGET || 'http://localhost:5001';
 
   return {
     plugins: [
@@ -51,7 +51,7 @@ export default defineConfig(({ mode }) => {
         '/api': {
           target: apiTarget,
           changeOrigin: true,
-          // Backend uses a self-signed cert in local dev only.
+          // Accept a self-signed cert if the target is https (local dev only).
           secure: false,
           headers: { 'ngrok-skip-browser-warning': 'true' },
         },
