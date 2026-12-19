@@ -21,7 +21,6 @@ const SubscriptionScreen = ({ setCurrentScreen, onUpgrade }) => {
     if (planToUpgrade) {
       onUpgrade(planToUpgrade);
       setShowConfirmModal(false);
-      alert(`Successfully ${currentTierInfo.price > TIER_FEATURES[planToUpgrade].price ? 'downgraded' : 'upgraded'} to ${TIER_FEATURES[planToUpgrade].name} plan!`);
     }
   };
 
@@ -236,11 +235,14 @@ const SubscriptionScreen = ({ setCurrentScreen, onUpgrade }) => {
         {/* Cancel Subscription */}
         {currentTier !== 'free' && (
           <div className="text-center">
-            <button className="text-sm text-red-600 hover:text-red-700 font-medium">
+            <button
+              onClick={() => handlePlanChange('free')}
+              className="text-sm text-red-600 hover:text-red-700 font-medium"
+            >
               Cancel Subscription
             </button>
             <p className="text-xs text-gray-500 mt-1">
-              You'll keep access until the end of your billing period
+              You go back to the Free plan right away
             </p>
           </div>
         )}

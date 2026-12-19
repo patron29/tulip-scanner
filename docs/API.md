@@ -10,16 +10,22 @@ a lock need the header `Authorization: Bearer <token>`.
 | `POST /auth/login` | Sign in: `{ email, password }` |
 | `POST /auth/google`, `POST /auth/apple` | Sign in with the provider's `{ idToken }` |
 | `GET /auth/me` 🔒 | The signed-in user |
-| `PUT /auth/upgrade` 🔒 | Change plan: `{ tier: "basic" or "premium" }` |
+| `PUT /auth/upgrade` 🔒 | Paid plan: `{ tier: "basic" or "premium" }`. Answers 402 until payments exist; `DEMO_UPGRADES=true` opens it for local demos |
 | `PUT /auth/downgrade` 🔒 | Back to the free plan |
 | `GET /products/scan/:barcode` 🔒 | Look up a product and count one scan |
 | `GET /products/:barcode` 🔒 | Look up a product already in the database |
+| `GET /products/prices/:barcode` 🔒 | Links that search shops for the product. `onlinePrices` stays empty until there is a price source |
 | `GET /products/search?q=` 🔒 | Search by name or brand |
 | `GET /products/saved` 🔒 | Saved products |
 | `POST /products/save/:productId`, `DELETE /products/save/:productId` 🔒 | Save or remove a product |
 | `POST /scans` 🔒 | Record a scan |
 | `GET /scans/history` 🔒 | The last 50 scans |
 | `GET /scans/:id`, `DELETE /scans/:id` 🔒 | One scan |
+
+Answers look like `{ success: true, data }`, or `{ success: false, message }` when
+something went wrong. Too many sign-in attempts get a 429: 10 for one account
+from one address, or 100 in total from one address, per 15 minutes. An email
+that already has a password cannot be joined to a Google or Apple sign-in (409).
 
 Scans per month: free 5, basic 100, premium unlimited. Products that are not in
 the database are looked up at Open Food Facts and then stored.

@@ -11,6 +11,11 @@ dotenv.config();
 // Initialize express
 const app = express();
 
+// Number of proxies in front of the API, so req.ip is the visitor's address
+// and not the proxy's. Vercel always has one; elsewhere set TRUST_PROXY.
+const proxies = process.env.VERCEL ? 1 : Number(process.env.TRUST_PROXY) || 0;
+app.set('trust proxy', proxies);
+
 // Connect to database (skip in test environment)
 if (process.env.NODE_ENV !== 'test') {
   checkEnv();
@@ -43,7 +48,7 @@ app.get('/api/health', (req, res) => {
 });
 
 // Error handling middleware
-app.use((err, req, res, next) => {
+app.use((err, req, res, _next) => {
   console.error(err.stack);
   res.status(500).json({ 
     success: false, 

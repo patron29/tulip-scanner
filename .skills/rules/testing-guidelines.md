@@ -28,6 +28,9 @@
   `package.json`. Never hit the real backend from tests; use
   `src/services/mockData.js` and mocks.
 
+- API tests: `server/**/*.test.js`, run with `npm run test:api` (Jest, with an
+  in-memory MongoDB). They never need a running database.
+
 ## What to cover per area
 
 - Scan pipeline: `processBarcode` branches (camera/manual/demo funnel),

@@ -195,15 +195,36 @@ describe('Scans', () => {
 });
 
 describe('Tier Upgrade', () => {
-  test('PUT /api/auth/upgrade should upgrade user tier', async () => {
-    const res = await request(app)
+  afterEach(() => {
+    delete process.env.DEMO_UPGRADES;
+  });
+
+  const upgrade = (tier) =>
+    request(app)
       .put('/api/auth/upgrade')
       .set('Authorization', `Bearer ${authToken}`)
-      .send({ tier: 'premium' });
+      .send({ tier });
 
-    expect(res.statusCode).toBe(200);
-    expect(res.body.success).toBe(true);
-    expect(res.body.data.user.tier).toBe('premium');
+  test('PUT /api/auth/upgrade should not give a paid plan away', async () => {
+    const res = await upgrade('premium');
+    expect(res.statusCode).toBe(402);
+    expect(res.body.success).toBe(false);
+
+    const user = await User.findOne({ email: 'test@example.com' });
+    expect(user.tier).toBe('free');
+  });
+
+  test('DEMO_UPGRADES=true opens it, and PUT /api/auth/downgrade cancels', async () => {
+    process.env.DEMO_UPGRADES = 'true';
+    const up = await upgrade('premium');
+    expect(up.statusCode).toBe(200);
+    expect(up.body.data.user.tier).toBe('premium');
+
+    const down = await request(app)
+      .put('/api/auth/downgrade')
+      .set('Authorization', `Bearer ${authToken}`);
+    expect(down.statusCode).toBe(200);
+    expect(down.body.data.user.tier).toBe('free');
   });
 
   test('PUT /api/auth/upgrade should reject invalid tier', async () => {

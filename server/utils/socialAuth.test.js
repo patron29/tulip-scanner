@@ -95,6 +95,16 @@ describe("verifyAppleIdToken", () => {
     );
   });
 
+  it.each([false, "false"])("ignores an email Apple marks as unverified (%p)", async (flag) => {
+    const fakeVerify = jest.fn(async () => ({
+      sub: "a-5",
+      email: "a@b.com",
+      email_verified: flag,
+    }));
+    const identity = await verifyAppleIdToken("token", fakeVerify);
+    expect(identity.email).toBeNull();
+  });
+
   it("allows a missing email on repeat sign-in", async () => {
     const fakeVerify = jest.fn(async () => ({ sub: "a-9" }));
     const identity = await verifyAppleIdToken("token", fakeVerify);

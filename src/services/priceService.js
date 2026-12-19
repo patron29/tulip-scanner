@@ -24,6 +24,8 @@ export const fetchPriceComparison = async (productName, brand) => {
   retailerData.sort((a, b) => parseFloat(a.price) - parseFloat(b.price));
   
   return {
+    // Everything here is made up; the screens say so (SampleDataNote).
+    sampleData: true,
     productName,
     brand,
     retailers: retailerData,

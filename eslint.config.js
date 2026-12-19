@@ -5,7 +5,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 
 export default [
   {
-    ignores: ['build/**', 'dist/**', 'node_modules/**', 'coverage/**', 'dev-dist/**', 'server/**', 'api/**'],
+    ignores: ['build/**', 'dist/**', 'node_modules/**', 'coverage/**', 'dev-dist/**'],
   },
 
   js.configs.recommended,
@@ -47,6 +47,25 @@ export default [
       // Stylistic, not correctness — keep as warnings so they don't fail lint.
       'react/no-unescaped-entities': 'warn',
     },
+  },
+
+  {
+    // The API: CommonJS on Node, tested with Jest, printing to the server log
+    files: ['server/**/*.js', 'api/**/*.js'],
+    languageOptions: {
+      sourceType: 'commonjs',
+      globals: { ...globals.node },
+    },
+    rules: {
+      'no-console': 'off',
+      // Express needs all four arguments of an error handler
+      'no-unused-vars': ['warn', { argsIgnorePattern: '^_' }],
+    },
+  },
+
+  {
+    files: ['server/**/*.test.js', 'server/tests/**'],
+    languageOptions: { globals: { ...globals.jest } },
   },
 
   {

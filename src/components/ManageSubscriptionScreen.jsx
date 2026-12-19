@@ -23,16 +23,21 @@ const ManageSubscriptionScreen = ({ setCurrentScreen }) => {
     }
   };
   
+  const changePlan = async (plan) => {
+    const result = await upgradeTier(plan);
+    alert(result.success
+      ? `You are now on the ${TIER_FEATURES[plan].name} plan.`
+      : `Your plan was not changed. ${result.error}`);
+  };
+  
   const handleConfirmUpgrade = () => {
-    upgradeTier(selectedPlan);
     setShowPaymentModal(false);
-    alert(`Successfully upgraded to ${selectedPlan} plan!`);
+    return changePlan(selectedPlan);
   };
   
   const handleCancelSubscription = () => {
-    upgradeTier('free');
     setShowCancelModal(false);
-    alert('Your subscription has been cancelled. You will retain access until the end of your billing period.');
+    return changePlan('free');
   };
   
   const nextBillingDate = new Date();
