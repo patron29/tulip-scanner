@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+- AI coding assistants now share one set of instructions: `SKILLS.md`, with the
+  rules in `.skills/` and a check that keeps them consistent. It replaces two
+  older copies and the `.muse/` folder.
+
 ## [2.1.0] - 2026-07-08
 
 ### Fixed
@@ -84,9 +91,9 @@
 - Dead files: `reportWebVitals`, `AuthContext.js.bak`, `test.ts`, committed
   `build/` output, and stale internal audit docs.
 
-## [Unreleased] - 2025-12-04
+### Earlier work, noted on 2025-12-04
 
-### Added
+#### Added
 - Environment configuration system with `.env` files
 - Centralized configuration utility (`src/utils/config.js`)
 - Logging utility with environment-aware logging (`src/utils/logger.js`)
@@ -96,7 +103,7 @@
 - Scanner state tracking (`SCANNING`, `PAUSED`, `STOPPED`, `NOT_INITIALIZED`)
 - Comprehensive security documentation (`SECURITY_FIXES.md`)
 
-### Changed
+#### Changed
 - **BREAKING:** API URLs now read from environment variables
 - Scanner callbacks now use stable refs to prevent memory leaks
 - User data validation no longer mutates original objects
@@ -106,7 +113,7 @@
 - Scanner pause/resume now checks initialization state
 - Cleanup functions now properly await async operations
 
-### Fixed
+#### Fixed
 - API URL mismatch between authService and scanService
 - Memory leak in ScannerScreen component
 - Race condition in scanner cleanup
@@ -116,30 +123,10 @@
 - Missing request timeouts
 - Unsafe console.log usage in production
 
-### Security
+#### Security
 - Added input sanitization for all user inputs
 - Enhanced password validation (already existed, now enforced)
 - XSS prevention through HTML entity escaping
 - Network error handling prevents information leakage
 - Environment variables prevent credential exposure
 - `.env` file added to `.gitignore`
-
-## Configuration Required
-
-Before running the app, copy `.env.example` to `.env` and update with your API URL:
-
-```bash
-cp .env.example .env
-```
-
-Edit `.env`:
-```
-REACT_APP_API_URL=http://your-api-url:5001/api
-REACT_APP_ENV=development
-```
-
-For production:
-```
-REACT_APP_API_URL=https://your-api-url.com/api
-REACT_APP_ENV=production
-```

@@ -29,3 +29,7 @@ yarn-error.log*
 # vite-plugin-pwa dev artifacts
 dev-dist
 .vercel
+
+# Python caches of the .skills scripts, and machine settings of assistants
+__pycache__/
+.claude/settings.local.json

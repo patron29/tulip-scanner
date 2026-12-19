@@ -1,84 +1,110 @@
-# SKILLS.md — Tulip Scanner skills system index
+# Tulip Scanner
 
-Barcode scanner web app with its API in one deployment. (Vite + React frontend; Express API under server/ run as Vercel functions via api/; MongoDB via Mongoose; Vitest.). Live at https://tulip-scanner-joined.vercel.app.
-Start here, then read the rules in `.skills/rules/` before editing.
-Think of this file as the table of contents: the entry point to
-everything an agent needs for this repo.
+A phone web app that scans product barcodes, shows product details and links to shops, with its API in the same project. Built with React 19 and Vite, Express on Vercel functions, MongoDB with Mongoose 9. Live at
+<https://tulip-scanner.vercel.app>. Open questions go to the repository owner.
 
-## What `.skills/` holds
+This file is the entry point for AI coding assistants: the table of
+contents for everything needed to work in this repository. It links; the
+detail lives in the files it points to. Read it first, every session.
 
-- [`.skills/config.yaml`](.skills/config.yaml) — system config: project and
-  version, inventory of rules/agents/prompts paths, pre-submit gates,
-  schedules, and protected paths.
-- [`.skills/rules/`](.skills/rules) — always-on working rules (see below).
-- [`.skills/agents/`](.skills/agents) — task agents:
-  - [code-reviewer](.skills/agents/code-reviewer.md) — review gate
-  - [test-generator](.skills/agents/test-generator.md) — test author
-  - [refactor-specialist](.skills/agents/refactor-specialist.md) — safe refactors
-  - [security-auditor](.skills/agents/security-auditor.md) — security checklist audit
-- [`.skills/prompts/`](.skills/prompts) — reusable prompts:
-  - [adr-generator](.skills/prompts/adr-generator.prompt.md) — draft a new ADR
-  - [bug-analysis](.skills/prompts/bug-analysis.prompt.md) — diagnose a bug
-  - [tulip-scanner](.skills/prompts/skills/tulip-scanner.md) — project-level skill playbook
+## At the start of every session
 
-## How rules, agents, and prompts are used
+1. Read [agent conduct](.skills/rules/agent-conduct.md), unless it is
+   already loaded, and the rule files below that cover your change before
+   you make it.
+2. Before editing a file, check `protected` in
+   [.skills/config.yaml](.skills/config.yaml).
+3. If this work was started in an earlier session, find its handoff in
+   [docs/runbooks/handoffs/](docs/runbooks/handoffs/README.md) and use the
+   [session-resume](.skills/prompts/session-resume.prompt.md) prompt.
 
-- **Rules** apply to every change: follow
-  [coding-standards](.skills/rules/coding-standards.md),
-  [testing-guidelines](.skills/rules/testing-guidelines.md), and
-  [security-rules](.skills/rules/security-rules.md) before editing, and
-  re-check the protected paths in `.skills/config.yaml` before submitting.
-- **Agents** are picked per task: a money-path change gets code-reviewer
-  plus security-auditor; new behavior gets test-generator; cleanup gets
-  refactor-specialist. Open the agent file, follow its checklist, and
-  report in its output format.
-- **Prompts** are copy-in starters for recurring jobs: fill the variables
-  at the top of the prompt file, then run its steps in order.
-
-## Exact commands
+## Commands
 
 ```bash
-npm install     # install dependencies
-npm run setup:env   # create .env with a new JWT_SECRET
-npm run dev         # web app at http://localhost:3000
-npm run dev:api     # API at http://localhost:5001/api, restarts on changes
-npm run build       # production build of the web app
-npm run start:api   # API without restarts
-npm run test:run    # web app tests (Vitest)
-npm run test:api    # API tests (Jest, in-memory MongoDB)
-npx vitest  # watch mode
-npm run test:coverage    # coverage report
-npm run lint        # lint — errors fail, warnings do not
+# Install dependencies
+npm ci
+
+# Run the project locally: first time only, create .env with a new JWT_SECRET
+npm run setup:env
+# then two terminals: the API on port 5001 (needs MongoDB), the web app on port 3000
+npm run dev:api
+npm run dev
+
+# Gates: every one must pass before a change is called done
+npm run test:run
+npm run test:api
+npm run lint
+npm run build
+python3 .skills/scripts/validate.py
 ```
 
-Before submitting any change, run `npm run test:run`, `npm run test:api`,
-`npm run build`, and `npm run lint` — all four must pass.
+Run and report the gates with the
+[verify-change](.skills/prompts/skills/verify-change/SKILL.md) skill. The
+same commands are defined under `commands` and `gates` in
+[.skills/config.yaml](.skills/config.yaml).
 
-## Links
+## Rules: always in force
 
-Rules:
+| Rules | Ids | Covers |
+|-------|-----|--------|
+| [Agent conduct](.skills/rules/agent-conduct.md) | `AC` | How an assistant works here: grounding, scope, approvals, honest reporting |
+| [Coding standards](.skills/rules/coding-standards.md) | `CS` | Style, naming, structure, and this project's conventions |
+| [Testing guidelines](.skills/rules/testing-guidelines.md) | `TG` | What a change must prove, and how tests are written |
+| [Security rules](.skills/rules/security-rules.md) | `SEC` | Secrets, input, access control, and this project's controls |
+| [Documentation rules](.skills/rules/documentation.md) | `DOC` | What gets written down, where, and how it stays true |
 
-- [coding-standards](.skills/rules/coding-standards.md)
-- [testing-guidelines](.skills/rules/testing-guidelines.md)
-- [security-rules](.skills/rules/security-rules.md)
+## Agents: specialist roles
 
-Agents and prompts:
+Run one in a fresh session, or as a subagent, and give it the work rather
+than your opinion of the work.
 
-- [code-reviewer](.skills/agents/code-reviewer.md)
-- [test-generator](.skills/agents/test-generator.md)
-- [refactor-specialist](.skills/agents/refactor-specialist.md)
-- [security-auditor](.skills/agents/security-auditor.md)
-- [adr-generator](.skills/prompts/adr-generator.prompt.md)
-- [bug-analysis](.skills/prompts/bug-analysis.prompt.md)
-- [tulip-scanner project skill](.skills/prompts/skills/tulip-scanner.md)
+| Agent | Use it to |
+|-------|-----------|
+| [code-reviewer](.skills/agents/code-reviewer.md) | Review a diff before it is submitted |
+| [test-generator](.skills/agents/test-generator.md) | Write tests that can fail, for new or untested behaviour |
+| [refactor-specialist](.skills/agents/refactor-specialist.md) | Reshape code without changing what it does |
+| [security-auditor](.skills/agents/security-auditor.md) | Look for vulnerabilities, leaked secrets and risky dependencies |
+| [architect](.skills/agents/architect.md) | Design an approach and compare options before building |
+| [docs-writer](.skills/agents/docs-writer.md) | Write or correct documentation from the code as it is |
 
-Repo docs:
+## Prompts: task starters
 
-- [SKILLS.md](SKILLS.md) — this index, read first
-- [CONTRIBUTING.md](CONTRIBUTING.md) — branch/commit rules, pre-submit list
-- [README.md](README.md) — project overview
-- [CHANGELOG.md](CHANGELOG.md) — release history
-- [docs/adr/](docs/adr) — architecture decision records
-- [docs/architecture/](docs/architecture) — system overview, data flow, diagrams
-- [docs/guides/](docs/guides) — getting started, local development
-- [docs/runbooks/](docs/runbooks) — deployment, incident response
+| Prompt | Use it to |
+|--------|-----------|
+| [feature-implementation](.skills/prompts/feature-implementation.prompt.md) | Build a change from description to submission |
+| [bug-analysis](.skills/prompts/bug-analysis.prompt.md) | Find the cause of a failure and fix it with a test |
+| [adr-generator](.skills/prompts/adr-generator.prompt.md) | Record a significant decision |
+| [session-handoff](.skills/prompts/session-handoff.prompt.md) | Write down where unfinished work stands |
+| [session-resume](.skills/prompts/session-resume.prompt.md) | Continue from a handoff |
+
+## Skills: procedures loaded when needed
+
+| Skill | Use it when |
+|-------|-------------|
+| [verify-change](.skills/prompts/skills/verify-change/SKILL.md) | Finishing any change |
+| [dependency-upgrade](.skills/prompts/skills/dependency-upgrade/SKILL.md) | Updating packages or answering a security advisory |
+| [database-migration](.skills/prompts/skills/database-migration/SKILL.md) | Changing a Mongoose model or stored data |
+| [incident-response](.skills/prompts/skills/incident-response/SKILL.md) | Something is broken in production |
+| [skill-authoring](.skills/prompts/skills/skill-authoring/SKILL.md) | Adding or changing a rule, agent, prompt or skill |
+
+## Documents
+
+| Read | For |
+|------|-----|
+| [README.md](README.md) | What the project is and how to run it |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | How to propose and submit a change |
+| [CHANGELOG.md](CHANGELOG.md) | What changed, release by release |
+| [docs/adr/](docs/adr/README.md) | Why significant decisions were made |
+| [docs/architecture/system-overview.md](docs/architecture/system-overview.md) | How the web app, the API and the database fit together |
+| [docs/API.md](docs/API.md) | Every API route, the answer shape and the limits |
+| [SETUP.md](SETUP.md) | Local settings, phone testing, common problems |
+| [docs/DEPLOY.md](docs/DEPLOY.md) | Deploying, checking and rolling back |
+| [docs/HISTORY.md](docs/HISTORY.md) | How three repositories became this one, and what was renamed |
+| [docs/runbooks/incident-response.md](docs/runbooks/incident-response.md) | What to do when something breaks |
+| [docs/runbooks/handoffs/](docs/runbooks/handoffs/README.md) | Where unfinished work stands |
+
+## Keeping this system working
+
+How the pieces fit, how to add to them, and what each validator check means
+is in [.skills/README.md](.skills/README.md). After changing anything under
+`.skills/`, run `python3 .skills/scripts/sync.py` and then the validator.

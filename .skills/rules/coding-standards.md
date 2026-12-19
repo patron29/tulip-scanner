@@ -1,81 +1,95 @@
-# Coding standards — tulip-scanner-app
+# Coding standards
 
-Always-on rules for every change. Each rule traces to a real repo file.
+Style, naming and the habits that keep this codebase easy to change. The
+first section holds for any language. The last section is where this
+project records its own conventions.
 
-## Language and strictness
+## Style and naming
 
-- Plain JavaScript, `type: module` (file: `package.json`). Components and
-  other JSX files use `.jsx`; services and utils stay `.js`. There is no
-  TypeScript — do not add it unasked.
-- Node 20+ required; `.nvmrc` pins 24.
-- Lint gate: `npm run lint` (`eslint .`; config: `eslint.config.js`,
-  ESLint 9 flat config + react + react-hooks). 0 errors expected;
-  warnings are advisory and must not grow. `npm run lint:fix` applies
-  autofixes.
-- Change only the files the task needs. No re-architecting, renames, or
-  migrations as a side effect. Work stays on `revamp/modernize` unless
-  the task says otherwise.
+- **CS-01** — The formatter and linter configuration in the repository is
+  the authority on style. Run them; do not argue with them, and do not
+  hand-format against them.
+- **CS-02** — Match the file you are in: its naming, its layout, its error
+  handling, its test style. Consistency with neighbours beats personal
+  preference.
+- **CS-03** — Name things for what they mean in the problem, not for their
+  type or their history. Spell words out. Use the unit in the name when a
+  number has one (`timeoutMs`, `price_cents`).
+- **CS-04** — Never weaken a compiler, type-checker or linter setting. A
+  suppression is a last resort, covers one line, and carries a comment
+  saying why it is safe.
 
-## Imports and module layout
+## Structure
 
-- No import alias; relative imports throughout. `index.html` lives at
-  the project root (Vite convention).
-- Where new modules go:
-  - `src/components/` — screens and UI components (`.jsx`), plus
-    `icons/` (RetailerIcon, RetailerLogo, ProductIcon).
-  - `src/contexts/` — `AuthContext.jsx` (session, tier, scan counters).
-  - `src/hooks/` — `useFocusTrap.js` (modal focus trap for a11y).
-  - `src/services/` — API clients + `barcodeScanner.js`
-    (html5-qrcode wrapper) + `mockData.js` (`.js` only).
-  - `src/utils/` — validation, sanitize, settings, config, tierConfig,
-    constants, helpers, textUtils, logger (`.js` only).
-- Navigation is a deliberate lightweight custom system
-  (`window.tulipNavigate` / `window.tulipShowUpgrade` globals owned by
-  `AppContent`) — do NOT add React Router (see README + `AppContent.jsx`).
-- Client/backend boundary: no backend in this repo. All `/api` calls go
-  through the dev proxy to `VITE_API_PROXY_TARGET` (default
-  `https://localhost:5001`, self-signed cert accepted in dev only).
-  Production sets `VITE_API_URL` to the real API origin at build time.
+- **CS-05** — A function does one thing. Keep decisions (pure code) apart
+  from actions (network, disk, clock, database) so the decisions can be
+  tested without the actions.
+- **CS-06** — Check data where it enters the system: requests, files,
+  environment, third-party responses. Check its type, its size and its
+  range. Past that boundary, trust the types.
+- **CS-07** — Handle an error where something useful can be done about it.
+  Never swallow one. An empty `catch` or a bare `except` needs a comment
+  that says why ignoring it is correct.
+- **CS-08** — Anything that can be retried or delivered twice must be safe
+  to run twice. A check followed by a write on shared state needs a guard:
+  a unique constraint, a transaction or a conditional update.
+- **CS-09** — Set a timeout on every call that leaves the process.
+- **CS-10** — Configuration comes from the environment or a config file,
+  never from constants scattered through the code. No value that differs
+  between environments is hard-coded.
 
-## Domain conventions
+## Values that are easy to get wrong
 
-- **Scan pipeline:** `processBarcode` in
-  `src/components/AppContent.jsx` is the single funnel — camera,
-  manual, and demo scans all go through it. Keep it that way.
-- **Scan counts:** sync from backend `_scanInfo` with a local-decrement
-  fallback; treat backend data/403s as authoritative, local counters as
-  UX hints. Rate limiting in `ValidationRules.checkRateLimit` is
-  `localStorage`-based and bypassable — keep as UX hint only.
-- **Session:** token + user in `localStorage` (known limitation, see
-  security-rules). Per-user state (saved products, scan results) is
-  cleared on logout/account switch — preserve that.
-- **A11y:** `document.title` + focus move on every navigation; modals
-  use the `useFocusTrap` hook. Bare `alert()` calls in `AppContent.jsx`
-  are tech debt slated for an in-app toast component — do not add new
-  `alert()` calls.
-- **Error shape:** API errors surface via the service layer to UI copy;
-  never leak raw store/backend errors to users. Never log secrets,
-  tokens, or full PII (`src/utils/logger.js` is the logging helper;
-  `no-console` warns except `warn`/`error`).
-- **Styling:** Tailwind CSS 3 via PostCSS, compiled at build time
-  (`tailwind.config.js`, `postcss.config.js`); global styles in
-  `src/index.css` (+ `src/tailwind-custom.css`), legacy `src/App.css`.
-  Icons are Lucide React. Injected component styles currently require
-  `style-src 'unsafe-inline'` in the host CSP — verify before tightening.
+- **CS-11** — Money that is charged or stored is an integer count of the
+  smallest unit (cents), with its currency. Never floating point. Formatting
+  happens at display time only.
+- **CS-12** — Store instants in UTC and convert at the edge. Name the time
+  zone whenever a calendar date depends on one. Ranges are half-open: start
+  included, end excluded.
+- **CS-13** — Build SQL, shell commands, HTML and file paths with the
+  library's safe interface (parameters, argument lists, escaping, path
+  joins), never by gluing strings together (see SEC-04).
 
-## Third-party usage limits
+## Hygiene
 
-- Scanning: `html5-qrcode` (UPC/EAN/QR) behind the
-  `src/services/barcodeScanner.js` wrapper — keep the wrapper API so
-  `ScannerScreen` doesn't change. The library is unmaintained (last
-  release 2023); the planned path is native `BarcodeDetector` with a
-  maintained ponyfill.
-- PWA: `vite-plugin-pwa` (auto-update service worker, precached app
-  shell; `public/manifest.json` is the source of truth with `manifest:
-  false` in config; `/api/*` excluded from SPA fallback via
-  `navigateFallbackDenylist`). Do not weaken the offline shell or the
-  `/api/*` exclusion.
-- Auth: JWT against the Tulip backend; social login is a deliberate
-  disabled stub — do not re-enable without a real OAuth flow.
-- Production builds must not ship source maps (`VITE_SOURCEMAP` unset
-  by default; `true` only for local prod-build debugging).
+- **CS-14** — No dead code, commented-out code, debug output or stray
+  `TODO` without an owner in a commit.
+- **CS-15** — A comment says why, not what. When you change code, fix or
+  delete the comments it makes untrue.
+- **CS-16** — Add a dependency only when the standard library and existing
+  dependencies cannot reasonably do the job. Say why in the commit message.
+  Commit the lockfile, or pin exact versions where there is none.
+- **CS-17** — Logs carry a scope and an identifier, never a secret and never
+  personal data (see SEC-12).
+- **CS-18** — Do not change a public interface (an API route, a command, a
+  file format, a database column other code reads) without updating every
+  caller and recording it in `CHANGELOG.md`.
+
+## This project's conventions
+
+- **CS-19** — Plain JavaScript on Node 22 or newer (`package.json`). Do not
+  add TypeScript unasked. The web app is ES modules: `.jsx` for files with
+  JSX, `.js` for the rest. `server/` and `api/` are CommonJS.
+- **CS-20** — Lint errors are zero; warnings are advisory and do not grow.
+- **CS-21** — Layout: screens in `src/components/`, calls to the API in
+  `src/services/`, plain helpers in `src/utils/`; on the server `routes/`,
+  `models/`, `middleware/` and `utils/`. Imports are relative.
+- **CS-22** — Navigation is the small system in `AppContent.jsx`
+  (`window.tulipNavigate`). Do not add a router. Every screen change sets
+  `document.title` and moves focus; modals use `useFocusTrap`.
+- **CS-23** — Camera, typed and demo scans all go through `processBarcode` in
+  `AppContent.jsx`. The server's scan count wins over the local one.
+- **CS-24** — Only `src/services/barcodeScanner.js` touches `html5-qrcode`, so
+  the library can be replaced.
+- **CS-25** — API answers are `{ success: true, data }` or
+  `{ success: false, message }` with the fitting status; `docs/API.md` lists
+  every route and changes with it.
+- **CS-26** — Plan limits live twice: scans in `server/models/User.js` and
+  saved products in `server/routes/products.js`, shown to people from
+  `src/utils/tierConfig.js`. Change them together.
+- **CS-27** — Prices and coupons in `priceService.js` are made up. Any screen
+  that shows them shows `SampleDataNote` until there is a real price source.
+- **CS-28** — `public/manifest.json` is the app manifest. The service worker
+  never answers for `/api/` (`vite.config.js`).
+- **CS-29** — Web app code logs through `src/utils/logger.js` and adds no new
+  `alert()`.

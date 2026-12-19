@@ -1,56 +1,172 @@
-# tulip-scanner-app — .skills system config.
-# Every value below traces to a real repo file.
+# .skills/config.yaml — workspace, API and model configuration, and the index
+# of everything the agent system contains.
+#
+# Checked by: python3 .skills/scripts/validate.py
+# Format: a plain subset of YAML (see .skills/README.md, "The config file").
+# Quote any value that contains ": ", starts with a symbol, or looks like a
+# date, a time or yes/no.
 
-project: tulip-scanner-app
-version: 0.1.0
-root_index: SKILLS.md
-config: .skills/config.yaml
+schema_version: 2
 
-sources:
-  - SKILLS.md
-  - README.md
-  - SETUP.md
-  - CHANGELOG.md
-  - package.json
-  - vite.config.js
-  - eslint.config.js
-  - index.html
-  - .github/workflows/ci.yml
+# --- The scaffold itself -----------------------------------------------------
+scaffold:
+  name: agentic-scaffold
+  version: 2.2.0
+  # template: this is the scaffold, waiting to be installed into a project.
+  # adopted:  this is a real project. No placeholder or example may remain.
+  mode: adopted
+  adopted_on: "2026-12-19"
+  adopted_from_version: "2.2.0"
 
-paths:
+# --- Workspace ---------------------------------------------------------------
+workspace:
+  name: "Tulip Scanner"
+  slug: "tulip-scanner"
+  description: "A phone web app that scans product barcodes, shows product details and links to shops, with its API in the same project"
+  stack: "React 19 and Vite, Express on Vercel functions, MongoDB with Mongoose 9"
+  owner: "the repository owner"
+  default_branch: main
+  # The one file every assistant reads first.
+  entry_point: SKILLS.md
+  source_dirs: [src, server, api]
+  test_dirs: [src/tests, server/tests]
+
+# --- Assistants --------------------------------------------------------------
+# Each assistant reads its own adapter file, which sends it to the entry
+# point. Skills and agents are copied from .skills/ into the folders named
+# here, which that assistant searches: run python3 .skills/scripts/sync.py after editing one.
+# Set enabled to false for an assistant the project does not use, then delete
+# its adapter file and copied folders.
+assistants:
+  claude:
+    enabled: true
+    adapter: CLAUDE.md
+    skills_dir: .claude/skills
+    agents_dir: .claude/agents
+  gemini:
+    enabled: true
+    adapter: GEMINI.md
+  agents_md:
+    enabled: true
+    adapter: AGENTS.md
+
+# --- API ---------------------------------------------------------------------
+# NAMES of the environment variables that hold credentials. Never values.
+# Every name here must also appear in .env.example with an empty value.
+api:
+  credential_env_vars: [MONGODB_URI, JWT_SECRET]
+
+# --- Models ------------------------------------------------------------------
+# Which model to use for which kind of work. Leave a role empty to use the
+# assistant's own default. Pin an exact model id only when a task needs
+# repeatable behaviour, and note the date you checked the id still exists.
+models:
+  default: ""
+  # A review is worth more from a different model than the one that wrote
+  # the change.
+  review: ""
+  # Bulk, low-risk work such as searches and mechanical edits.
+  fast: ""
+
+# --- Registry ----------------------------------------------------------------
+# Everything listed here must exist, and every rule, agent, prompt and skill
+# on disk must be listed here and linked from the entry point.
+registry:
   rules:
-    - .skills/rules/coding-standards.md
-    - .skills/rules/testing-guidelines.md
-    - .skills/rules/security-rules.md
+    - path: .skills/rules/agent-conduct.md
+      prefix: AC
+    - path: .skills/rules/coding-standards.md
+      prefix: CS
+    - path: .skills/rules/testing-guidelines.md
+      prefix: TG
+    - path: .skills/rules/security-rules.md
+      prefix: SEC
+    - path: .skills/rules/documentation.md
+      prefix: DOC
   agents:
     - .skills/agents/code-reviewer.md
     - .skills/agents/test-generator.md
     - .skills/agents/refactor-specialist.md
     - .skills/agents/security-auditor.md
+    - .skills/agents/architect.md
+    - .skills/agents/docs-writer.md
   prompts:
     - .skills/prompts/adr-generator.prompt.md
     - .skills/prompts/bug-analysis.prompt.md
-    - .skills/prompts/skills/tulip-scanner-app.md
+    - .skills/prompts/feature-implementation.prompt.md
+    - .skills/prompts/session-handoff.prompt.md
+    - .skills/prompts/session-resume.prompt.md
+  skills:
+    - .skills/prompts/skills/skill-authoring
+    - .skills/prompts/skills/verify-change
+    - .skills/prompts/skills/dependency-upgrade
+    - .skills/prompts/skills/database-migration
+    - .skills/prompts/skills/incident-response
   docs:
-    - SKILLS.md
     - README.md
-    - SETUP.md
+    - CONTRIBUTING.md
     - CHANGELOG.md
-    - LICENSE
+    - docs/adr/README.md
+    - docs/adr/template.md
+    - docs/architecture/system-overview.md
+    - docs/API.md
+    - docs/DEPLOY.md
+    - docs/HISTORY.md
+    - SETUP.md
+    - docs/runbooks/incident-response.md
+    - docs/runbooks/handoffs/README.md
+    - docs/runbooks/handoffs/template.md
 
+# --- Commands ----------------------------------------------------------------
+# The exact command lines. SKILLS.md must show each gate command exactly as
+# written here. Use "" for a command the project does not have.
+commands:
+  install: "npm ci"
+  dev: "npm run dev"
+  test: "npm run test:run"
+  test_api: "npm run test:api"
+  lint: "npm run lint"
+  build: "npm run build"
+  skills: python3 .skills/scripts/validate.py
+
+# Every gate must pass before a change is submitted. Each names a command above.
 gates:
-  # All must pass before submitting (mirrors .github/workflows/ci.yml:
-  # npm ci -> lint -> test:run -> build).
-  - command: npm run lint
-    note: ESLint, 0 errors expected; warnings advisory
-  - command: npm run test:run
-    note: Vitest run once, README says 84 tests (last full-run result TODO(owner) — not run during scaffold writing)
-  - command: npm run build
-    note: production build into build/ must compile cleanly
+  - test
+  - test_api
+  - lint
+  - build
+  - skills
 
-schedules: [] # no cron schedules in this repo; CI (.github/workflows/ci.yml)
-  # runs on pushes to main and revamp/** and PRs to main.
+# --- Protected paths ---------------------------------------------------------
+# Files an agent must not change without the stated condition. Check this list
+# before every edit (rule AC-03).
+protected:
+  - path: .env.example
+    rule: Names only. Plain defaults may stay; a credential never has a value here.
+  - path: docs/adr/0001-record-architecture-decisions.md
+    rule: Accepted decision records are never edited. Write a new record that supersedes it.
+  - path: server/utils/socialAuth.js
+    rule: Decides who someone is. Change only with a test for a refused token and the owner's review. The same goes for socialAccount.js beside it.
+  - path: server/middleware/
+    rule: Guards every private route and limits sign-in. Change only with a test for the refused request and the owner's review.
+  - path: server/routes/auth.js
+    rule: Sign-in and plan changes. A paid plan is never given without a verified payment. Needs a test and the owner's review.
+  - path: server/models/
+    rule: Documents that already exist keep their old shape. Follow the database-migration skill.
+  - path: server/scripts/reset-db.js
+    rule: npm run db:reset deletes a whole database, whichever one .env names. Never run it without the owner's yes for that database.
+  - path: vercel.json
+    rule: Decides how both halves are built and served. Change only with the owner's yes.
 
-protected: [] # no do-not-touch content files; the disabled social-login
-  # stub in src/contexts/AuthContext.jsx must not be re-enabled without
-  # a real, server-verified OAuth flow (see the SECURITY comment there).
+# --- Validation --------------------------------------------------------------
+validation:
+  # Longest each kind of file may be, in lines. The entry point is read at the
+  # start of every session, so it stays short and links out.
+  max_lines:
+    entry_point: 150
+    rule: 100
+    agent: 120
+    prompt: 100
+    skill: 200
+  # keep-a-changelog, or none if releases are recorded another way.
+  changelog: keep-a-changelog

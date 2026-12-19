@@ -44,6 +44,19 @@ logs.
 Then sign up, scan or type a barcode, and reload the page: you should still be
 signed in.
 
+## Updating and rolling back
+
+A push to `main` goes live by itself; every pull request gets a preview. Before
+merging, every gate in [SKILLS.md](../SKILLS.md) passes and new variables are
+set in Vercel.
+
+### Rolling back
+
+In Vercel, open **Deployments**, choose the last good production deployment and
+pick **Instant Rollback**. Check it as in step 3, then revert the commit on
+`main` too. A rollback does not undo changes to stored data. Afterwards new
+pushes do not go live until you undo the rollback or promote a deployment.
+
 ## Running the API as a normal server
 
 `npm run start:api` runs the same API on any Node 22+ host and listens on
