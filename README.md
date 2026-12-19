@@ -1,6 +1,7 @@
 # Tulip Scanner
 
-Barcode scanner web app and its API, in one project and one deployment.
+Barcode scanner web app and its API, in one project and one deployment. Live at
+<https://tulip-scanner.vercel.app>.
 
 | Folder | What it is |
 | --- | --- |
@@ -41,6 +42,8 @@ The first `test:api` downloads a small MongoDB copy, so it takes a moment.
 
 ## More
 
+- [SKILLS.md](SKILLS.md): start here if you are an AI coding assistant
+- [CONTRIBUTING.md](CONTRIBUTING.md): how to propose a change
 - [SETUP.md](SETUP.md): settings, phone testing, common problems
 - [docs/DEPLOY.md](docs/DEPLOY.md): putting it live on Vercel
 - [docs/API.md](docs/API.md): all API routes

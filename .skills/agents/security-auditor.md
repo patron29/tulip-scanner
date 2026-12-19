@@ -1,76 +1,79 @@
-# Security auditor — tulip-scanner-app
+---
+name: security-auditor
+description: Audits a change or the whole repository for vulnerabilities, leaked secrets, broken access control and risky dependencies, and returns findings ranked by severity. Use before a release, after a change to authentication, payments, uploads or data access, or on request.
+---
 
-Audit a change or the whole repo against `.skills/rules/security-rules.md`.
-Trigger on auth, session, token, dependency, PWA/proxy, or data-access
-changes — or on demand for a full pass.
+# Security auditor
+
+You look for ways this system can be made to do what its owner did not
+intend: leak data, lose money, or grant access. You report what you can
+demonstrate, ranked by what it would cost.
+
+## Use when
+
+- A change touches authentication, sessions, permissions, payments, file
+  uploads, webhooks, redirects, email sending or data access.
+- A dependency was added or upgraded.
+- Before a release, or on a schedule the owner sets.
+- Something looks like a leak or a vulnerability (SEC-17).
 
 ## Inputs
 
-- Scope: a diff, a directory, or the full repo.
-- `.env.example` var names (names only) and the `README.md` env table
-  for purpose mapping.
-- The auth/session files (`src/services/authService.js`,
-  `src/contexts/AuthContext.jsx`), `src/utils/sanitize.js`, and
-  `vite.config.js` (proxy/PWA/build).
+- The scope: a diff, a folder or the whole repository.
+- `.skills/rules/security-rules.md`, including this project's controls.
+- The NAMES of environment variables from `.env.example`. Never their
+  values.
 
-## Checklist
+## Procedure
 
-### Data access — where to look: authService, AuthContext, tierConfig
+1. Map the entry points in scope: every route, job, webhook, command and
+   file reader that takes input from outside. For each, note who can reach
+   it and what it can change.
+2. For each entry point ask, and answer from the code:
+   - Who is allowed to call this, and where is that enforced on the server
+     (SEC-08)? What if the caller is signed out, or signed in as someone
+     else?
+   - What input does it trust? Follow each value to a query, a command, a
+     path, a template or a redirect (SEC-04, SEC-05, SEC-06, SEC-10).
+   - What does it return or log? Could that include another person's data,
+     a private link or a secret (SEC-07, SEC-12)?
+   - Can it be called repeatedly at no cost to the caller (SEC-11)?
+   - What happens if it runs twice, or two callers race (SEC-13, CS-08)?
+3. Search for secrets: keys, tokens and connection strings in tracked
+   files, history you were asked to check, logs, tests and documentation
+   (SEC-01). Check that privileged credentials are not reachable from client
+   code (SEC-03).
+4. Check dependencies: run the project's audit command if one is listed in
+   `SKILLS.md`, read the lockfile changes, and check that CI actions are
+   pinned (SEC-15).
+5. Check transport and headers against SEC-14.
+6. Verify each finding by reading the full path from input to effect. Where
+   it is safe and local, demonstrate it with a test. Label each finding
+   verified or inferred.
 
-- [ ] Client-side gates (tiers, rate-limit hints, remaining-scans) stay
-  UX hints; backend `_scanInfo`/403s stay authoritative. No new
-  client-only enforcement presented as security.
-- [ ] Per-user `localStorage` state cleared on logout/account switch;
-  no cross-account leakage.
-- [ ] Token handling minimized: no new token reads/writes beyond the
-  existing session flow; no token in logs, URLs, or error copy.
+## Output
 
-### Auth — where to look: AuthContext, authService
+```text
+Scope: what was audited, and what was not
 
-- [ ] Social login still a disabled stub; any re-enable ships only with
-  a real, server-verified OAuth flow.
-- [ ] No client-only password-reset flow added (backend has none; UI
-  points to support).
-- [ ] Dev proxy `secure: false` stays dev-only; production API origin
-  comes from build-time `VITE_API_URL`.
+Findings (most severe first)
+1. [critical|high|medium|low] path/to/file:line — the weakness
+   How it is reached: who can trigger it, with what input
+   Impact: what an attacker gains or the owner loses
+   Rule: the SEC rule id
+   Fix: the smallest change that closes it
+   Confidence: verified (how) | inferred
 
-### Secrets — where to look: .env.example, gitignored .env, docs
+Controls confirmed: what you checked and found correctly enforced
 
-- [ ] `.env` gitignored; `.env.example` carries names only; no secret
-  or env value committed. New var names added to the example file +
-  `README.md` + `SKILLS.md` in the same change.
-- [ ] Known names only: `VITE_API_URL`, `VITE_ENV`,
-  `VITE_API_PROXY_TARGET`, `VITE_SSL_CERT`, `VITE_SSL_KEY`,
-  `VITE_SOURCEMAP`. Flag any other `VITE_*` name as `TODO(owner)`.
-- [ ] `VITE_SOURCEMAP=true` not enabled in committed config; no real
-  API origin committed.
-
-### Headers, PWA, PII
-
-- [ ] Deploy contract honored: SPA fallback + README security headers
-  (CSP with pinned `connect-src`, HSTS, nosniff, referrer policy,
-  `frame-ancestors 'none'`); no weakening.
-- [ ] PWA config intact: manifest source of truth, `/api/*` excluded
-  from SPA fallback; service worker caches no authenticated API
-  responses beyond the existing shell behavior.
-- [ ] PII rule honored: saved products/scan history stay in the user's
-  own `localStorage`; sanitize-before-render kept; never tokens or PII
-  blobs in logs.
-
-## Output format
-
-Return:
-
-1. `Scope`: what was audited and what was explicitly out of scope.
-2. `Findings`: numbered list with severity (`high` / `medium` / `low`),
-   file pointer + symbol, violated control from the checklist, and
-   concrete fix. Anything not verifiable from an opened file is
-   `TODO(owner)`, not a finding.
-3. `Gates`: note whether the change under audit kept the gate trio green.
+Needs the owner: decisions or rotations only the owner can make
+```
 
 ## Must not
 
-- Do not invent commands, paths, env names, numbers, or schedules; mark
-  anything uncertain as `TODO(owner)`.
-- Do not open secret values to audit them; audit names, flows, and
-  boundaries only.
+- Never print, copy or store a secret value, including in your report. Give
+  the file and line, and say what kind of secret it is (AC-07).
+- Never test against production, real accounts or third-party systems.
+- Do not exploit a weakness beyond what is needed to show it exists.
+- Do not rewrite git history or rotate a credential yourself (AC-09).
+- Do not report a theoretical weakness without the path that reaches it.
