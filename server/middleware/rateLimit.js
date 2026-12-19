@@ -37,12 +37,12 @@ class MongoStore {
       (await RateLimit.findOneAndUpdate(
         { _id, resetAt: { $gt: new Date(now) } },
         { $inc: { hits: 1 } },
-        { new: true }
+        { returnDocument: 'after' }
       )) ||
       (await RateLimit.findOneAndUpdate(
         { _id },
         { $set: { hits: 1, resetAt: new Date(now + this.windowMs) } },
-        { new: true, upsert: true }
+        { returnDocument: 'after', upsert: true }
       ));
     return { totalHits: counter.hits, resetTime: counter.resetAt };
   }
