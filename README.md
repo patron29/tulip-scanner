@@ -1,26 +1,48 @@
-# Tulip Scanner (joined project)
+# Tulip Scanner
 
-One project, one deployment: the barcode-scanner web app and its API.
+Barcode scanner web app and its API, in one project and one deployment.
 
-This repo joins the former `tulip-scanner-app` (Vite frontend at the root)
-and `tulip-backend` (Express API, now under `server/`). The frontend calls
-same-origin `/api` by default; on Vercel, `api/index.js` runs the Express
-app as a serverless function while the Vite build is served statically.
+| Folder | What it is |
+| --- | --- |
+| `src/`, `public/`, `index.html` | the web app (Vite + React) |
+| `server/` | the API (Express + MongoDB) |
+| `api/` | the small entry file that runs `server/` on Vercel |
 
-## Run it
+## Run it on your computer
+
+You need Node 22 or newer, and MongoDB (local, or a free Atlas cluster).
 
 ```bash
 npm install
-cp .env.example .env        # fill in MONGODB_URI and JWT_SECRET for the API
-npm run dev                 # frontend (Vite)
-npm run start:api           # API on its own port for local dev
-npm run test:run            # frontend test suite
-npm run build               # production frontend build (build/)
+npm run setup:env      # creates .env with a new JWT_SECRET
+npm run setup:check    # says what is still missing
+npm run db:seed        # optional: five sample products
 ```
 
-On Vercel, set `MONGODB_URI`, `JWT_SECRET`, and `FRONTEND_URL` (the
-deployed origin) in the project env. Without `MONGODB_URI`, `/api/health`
-still responds, but auth, scans, and products need the database.
+Then use two terminals:
 
-The two source repos remain untouched until this joined project is the
-one linked from production bookmarks; retire them only after that.
+```bash
+npm run dev:api        # the API, http://localhost:5001/api
+npm run dev            # the web app, http://localhost:3000
+```
+
+The web app sends `/api` calls to port 5001 by itself.
+
+## Check a change
+
+```bash
+npm run lint
+npm run test:run       # web app tests
+npm run test:api       # API tests, with a throwaway in-memory database
+npm run build
+```
+
+The first `test:api` downloads a small MongoDB copy, so it takes a moment.
+
+## More
+
+- [SETUP.md](SETUP.md): settings, phone testing, common problems
+- [docs/DEPLOY.md](docs/DEPLOY.md): putting it live on Vercel
+- [docs/API.md](docs/API.md): all API routes
+- [docs/HISTORY.md](docs/HISTORY.md): how the old repositories were joined, and
+  what moved where
