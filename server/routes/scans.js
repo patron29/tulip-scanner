@@ -107,6 +107,7 @@ router.get('/:id', auth, async (req, res) => {
       data: { scan }
     });
   } catch (error) {
+    console.error(error);
     res.status(500).json({ 
       success: false, 
       message: 'Server error' 
@@ -136,6 +137,7 @@ router.delete('/:id', auth, async (req, res) => {
       message: 'Scan deleted successfully'
     });
   } catch (error) {
+    console.error(error);
     res.status(500).json({ 
       success: false, 
       message: 'Server error' 

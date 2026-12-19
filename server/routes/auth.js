@@ -9,13 +9,8 @@ const {
   verifyGoogleIdToken,
   verifyAppleIdToken,
 } = require('../utils/socialAuth');
-
-// Scan limits by tier
-const SCAN_LIMITS = {
-  free: 5,
-  basic: 100,
-  premium: Infinity
-};
+const { accountForIdentity } = require('../utils/socialAccount');
+const { signInLimiter, loginLimiter, clearLoginAttempts } = require('../middleware/rateLimit');
 
 // Generate JWT token
 const generateToken = (userId) => {
@@ -28,17 +23,13 @@ const generateToken = (userId) => {
 
 // Helper to format user response
 const formatUserResponse = (user) => {
-  const scansRemaining = user.tier === 'premium' 
-    ? 'unlimited' 
-    : Math.max(0, SCAN_LIMITS[user.tier] - user.scansThisMonth);
-    
   return {
     id: user._id,
     email: user.email,
     name: user.name,
     tier: user.tier,
     authProvider: user.googleId ? 'google' : user.appleId ? 'apple' : 'email',
-    scansRemaining,
+    scansRemaining: user.getScansRemaining(),
     scansThisMonth: user.scansThisMonth
   };
 };
@@ -46,7 +37,7 @@ const formatUserResponse = (user) => {
 // @route   POST /api/auth/signup
 // @desc    Register new user
 // @access  Public
-router.post('/signup', async (req, res) => {
+router.post('/signup', signInLimiter, async (req, res) => {
   try {
     const { email, password, name } = req.body;
 
@@ -116,7 +107,7 @@ router.post('/signup', async (req, res) => {
 // @route   POST /api/auth/login
 // @desc    Login user
 // @access  Public
-router.post('/login', async (req, res) => {
+router.post('/login', signInLimiter, loginLimiter, async (req, res) => {
   try {
     const { email, password } = req.body;
 
@@ -146,6 +137,8 @@ router.post('/login', async (req, res) => {
       });
     }
 
+    await clearLoginAttempts(req);
+
     // Reset scans if new month
     await user.resetMonthlyScans();
 
@@ -173,7 +166,7 @@ router.post('/login', async (req, res) => {
 //          Services credential. Identity comes only from the verified
 //          token payload; client-claimed ids/emails are never trusted.
 // @access  Public
-router.post('/google', async (req, res) => {
+router.post('/google', signInLimiter, async (req, res) => {
   try {
     const { idToken } = req.body ?? {};
     if (!idToken || typeof idToken !== 'string') {
@@ -183,29 +176,7 @@ router.post('/google', async (req, res) => {
       });
     }
 
-    const { providerId, email, name } = await verifyGoogleIdToken(idToken);
-
-    // Check if user exists
-    let user = await User.findOne({
-      $or: [{ googleId: providerId }, { email }]
-    });
-
-    if (user) {
-      // Update googleId if user exists but didn't have it
-      if (!user.googleId) {
-        user.googleId = providerId;
-        await user.save();
-      }
-    } else {
-      // Create new user
-      user = new User({
-        email,
-        name,
-        googleId: providerId,
-        tier: 'free'
-      });
-      await user.save();
-    }
+    const user = await accountForIdentity('googleId', await verifyGoogleIdToken(idToken));
 
     await user.resetMonthlyScans();
 
@@ -239,7 +210,7 @@ router.post('/google', async (req, res) => {
 //          token; `name` is display-only and Apple sends it just once,
 //          so the client may pass it on first sign-in.
 // @access  Public
-router.post('/apple', async (req, res) => {
+router.post('/apple', signInLimiter, async (req, res) => {
   try {
     const { idToken, name } = req.body ?? {};
     if (!idToken || typeof idToken !== 'string') {
@@ -249,35 +220,11 @@ router.post('/apple', async (req, res) => {
       });
     }
 
-    const { providerId, email } = await verifyAppleIdToken(idToken);
-
-    let user = await User.findOne({
-      $or: [
-        { appleId: providerId },
-        ...(email ? [{ email }] : []),
-      ]
+    const identity = await verifyAppleIdToken(idToken);
+    const user = await accountForIdentity('appleId', {
+      ...identity,
+      name: typeof name === 'string' && name.trim() ? name.trim().slice(0, 100) : 'Apple User'
     });
-
-    if (user) {
-      if (!user.appleId) {
-        user.appleId = providerId;
-        await user.save();
-      }
-    } else {
-      if (!email) {
-        return res.status(400).json({
-          success: false,
-          message: 'Apple did not return an email for this sign-in. Try again and choose to share your email.'
-        });
-      }
-      user = new User({
-        email,
-        name: typeof name === 'string' && name.trim() ? name.trim().slice(0, 100) : 'Apple User',
-        appleId: providerId,
-        tier: 'free'
-      });
-      await user.save();
-    }
 
     await user.resetMonthlyScans();
 
@@ -310,6 +257,8 @@ router.post('/apple', async (req, res) => {
 // @access  Private
 router.get('/me', auth, async (req, res) => {
   try {
+    await req.user.resetMonthlyScans();
+
     res.json({
       success: true,
       data: {
@@ -317,6 +266,7 @@ router.get('/me', auth, async (req, res) => {
       }
     });
   } catch (error) {
+    console.error(error);
     res.status(500).json({ 
       success: false, 
       message: 'Server error' 
@@ -325,7 +275,9 @@ router.get('/me', auth, async (req, res) => {
 });
 
 // @route   PUT /api/auth/upgrade
-// @desc    Upgrade user tier
+// @desc    Upgrade user tier. There is no payment provider yet, so this is
+//          closed unless DEMO_UPGRADES=true (local demos only). Once payments
+//          exist, the tier must be set by the provider's verified webhook.
 // @access  Private
 router.put('/upgrade', auth, async (req, res) => {
   try {
@@ -335,6 +287,13 @@ router.put('/upgrade', auth, async (req, res) => {
       return res.status(400).json({ 
         success: false, 
         message: 'Invalid tier. Must be "basic" or "premium"' 
+      });
+    }
+
+    if (process.env.DEMO_UPGRADES !== 'true') {
+      return res.status(402).json({
+        success: false,
+        message: 'Paid plans are not available yet.'
       });
     }
 
@@ -381,6 +340,7 @@ router.put('/downgrade', auth, async (req, res) => {
       }
     });
   } catch (error) {
+    console.error(error);
     res.status(500).json({ 
       success: false, 
       message: 'Server error during downgrade' 

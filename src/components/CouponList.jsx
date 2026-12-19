@@ -1,5 +1,6 @@
 import React from 'react';
 import { Sparkles } from 'lucide-react';
+import SampleDataNote from './SampleDataNote';
 
 const CouponList = ({ availableCoupons, appliedCoupon, setAppliedCoupon, setAvailableCoupons }) => {
   if (availableCoupons.length === 0) return null;
@@ -23,6 +24,8 @@ const CouponList = ({ availableCoupons, appliedCoupon, setAppliedCoupon, setAvai
         </button>
       </h4>
       
+      <SampleDataNote>These coupon codes are examples. They do not work in shops.</SampleDataNote>
+
       <div className="space-y-3">
         {availableCoupons.map((coupon) => (
           <button

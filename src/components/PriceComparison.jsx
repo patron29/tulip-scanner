@@ -2,6 +2,7 @@ import React from 'react';
 import { Search, Loader, Star, Tag } from 'lucide-react';
 import { applyCouponToPrice } from '../utils/helpers';
 import RetailerLogo from './icons/RetailerLogo';
+import SampleDataNote from './SampleDataNote';
 
 const PriceComparison = ({ 
   priceComparison, 
@@ -36,6 +37,9 @@ const PriceComparison = ({
         </div>
       ) : priceComparison ? (
         <>
+          <SampleDataNote>
+            These prices, ratings and stock levels are made up. They are not from the shops.
+          </SampleDataNote>
           <div className="grid grid-cols-3 gap-4 mb-6 text-center">
             <div className="bg-green-50 rounded-lg p-3">
               <p className="text-xs text-gray-600">Lowest</p>

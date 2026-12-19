@@ -34,7 +34,7 @@ const RetailerLinks = ({ barcode, productName, productBrand }) => {
       <div className="mt-6 bg-white rounded-2xl shadow-lg p-6">
         <div className="flex items-center justify-center py-8">
           <Loader className="animate-spin text-purple-600" size={32} />
-          <span className="ml-3 text-gray-600">Finding online prices...</span>
+          <span className="ml-3 text-gray-600">Finding shops...</span>
         </div>
       </div>
     );
@@ -155,7 +155,9 @@ const RetailerLinks = ({ barcode, productName, productBrand }) => {
       </div>
 
       <p className="text-xs text-gray-400 mt-4 text-center">
-        Prices are from online sources and may vary. Click to verify on retailer site.
+        {onlinePrices?.length > 0
+          ? 'Prices are from online sources and may vary. Click to verify on retailer site.'
+          : "These links search each shop's own website."}
       </p>
     </div>
   );

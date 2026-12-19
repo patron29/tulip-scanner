@@ -31,7 +31,8 @@ Do not set `VITE_API_URL`: the web app calls `/api` on its own address. Names
 that start with `VITE_` are built into the page, so they are public and need a
 new build to change.
 
-Changing `JWT_SECRET` signs everybody out.
+Changing `JWT_SECRET` signs everybody out. Never set `DEMO_UPGRADES` here: it
+gives paid plans away.
 
 ## 3. Check it
 
@@ -47,6 +48,7 @@ signed in.
 
 `npm run start:api` runs the same API on any Node 20+ host and listens on
 `PORT` (5001 if empty). With `NODE_ENV=production` it stops at start if
-`MONGODB_URI` or `JWT_SECRET` is missing. If the web app is on another address,
+`MONGODB_URI` or `JWT_SECRET` is missing. Behind a proxy or load balancer, set
+`TRUST_PROXY` to the number of proxies (usually 1). If the web app is on another address,
 set `FRONTEND_URL` on the API and build the web app with `VITE_API_URL` set to
 the API address including `/api`.

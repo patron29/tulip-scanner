@@ -310,7 +310,7 @@ export const authService = {
     }
   },
 
-  // Update user tier (upgrade subscription)
+  // Change the plan. Going back to free cancels the subscription.
   updateUserTier: async (newTier) => {
     try {
       const token = localStorage.getItem('token');
@@ -319,14 +319,18 @@ export const authService = {
         throw new Error('No token found');
       }
 
-      const response = await fetchWithTimeout(API_BASE_URL + '/auth/upgrade', {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer ' + token,
-        },
-        body: JSON.stringify({ tier: newTier }),
-      });
+      const cancelling = newTier === 'free';
+      const response = await fetchWithTimeout(
+        API_BASE_URL + (cancelling ? '/auth/downgrade' : '/auth/upgrade'),
+        {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + token,
+          },
+          body: cancelling ? undefined : JSON.stringify({ tier: newTier }),
+        }
+      );
 
       const data = await response.json();
 

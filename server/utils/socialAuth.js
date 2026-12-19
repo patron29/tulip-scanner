@@ -96,9 +96,11 @@ async function verifyAppleIdToken(
   // Apple only returns the email when present on the token; it may be a
   // private relay address. It can be absent on repeat sign-ins, in which
   // case the existing account is found by provider id alone.
+  // Apple marks some managed (work or school) addresses as not verified.
+  const unverified = String(payload.email_verified) === "false";
   return {
     providerId: payload.sub,
-    email: payload.email ? payload.email.toLowerCase() : null,
+    email: payload.email && !unverified ? payload.email.toLowerCase() : null,
     name: null,
   };
 }

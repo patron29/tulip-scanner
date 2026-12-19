@@ -1,5 +1,6 @@
 import React from 'react';
 import { TrendingDown, TrendingUp, LineChart } from 'lucide-react';
+import SampleDataNote from './SampleDataNote';
 
 const PriceHistoryChart = ({ productName }) => {
   // Generate mock price history data
@@ -39,6 +40,8 @@ const PriceHistoryChart = ({ productName }) => {
         </div>
       </div>
       
+      <SampleDataNote>This price history is made up. It is not this product's real price.</SampleDataNote>
+
       {/* Price Range */}
       <div className="flex justify-between text-sm text-gray-600 mb-4">
         <span>Low: ${minPrice.toFixed(2)}</span>
@@ -69,7 +72,7 @@ const PriceHistoryChart = ({ productName }) => {
       
       {/* Legend */}
       <div className="mt-4 pt-4 border-t border-gray-200 text-xs text-gray-600 text-center">
-        Price tracking for the last 6 months
+        Example of six months of price tracking
       </div>
     </div>
   );

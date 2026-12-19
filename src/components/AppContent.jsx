@@ -382,9 +382,9 @@ const AppContent = ({ onShowLogin, currentScreen, setCurrentScreen, showUpgrade,
     const result = await upgradeTier(tier);
     if (result.success) {
       setShowUpgrade(false);
-      alert(`Successfully upgraded to ${tier} plan!`);
+      alert(`You are now on the ${TIER_FEATURES[tier].name} plan.`);
     } else {
-      alert(`Failed to upgrade: ${result.error}`);
+      alert(`Your plan was not changed. ${result.error}`);
     }
   }, [upgradeTier, setShowUpgrade]);
 

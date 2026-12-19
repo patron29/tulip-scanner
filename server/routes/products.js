@@ -4,6 +4,7 @@ const router = express.Router();
 const Product = require('../models/Product');
 const User = require('../models/User');
 const auth = require('../middleware/auth');
+const { retailerLinks } = require('../utils/retailers');
 
 // Auth via shared middleware (sets req.user / req.userId, 401 on failure)
 
@@ -13,9 +14,11 @@ router.get('/scan/:barcode', auth, async (req, res) => {
     const { barcode } = req.params;
     const user = req.user;
 
-    // Check if user has scans remaining
-    if (user.tier !== 'premium' && user.scansThisMonth >= (user.tier === 'basic' ? 100 : 5)) {
+    // Start the new month's quota if needed, then check it
+    await user.resetMonthlyScans();
+    if (!user.canScan()) {
       return res.status(403).json({ 
+        success: false,
         message: 'No scans remaining. Please upgrade your plan.',
         scansRemaining: 0
       });
@@ -29,7 +32,7 @@ router.get('/scan/:barcode', auth, async (req, res) => {
       product = await fetchFromExternalAPI(barcode);
       
       if (!product) {
-        return res.status(404).json({ message: 'Product not found' });
+        return res.status(404).json({ success: false, message: 'Product not found' });
       }
 
       // Save new product to database
@@ -42,23 +45,20 @@ router.get('/scan/:barcode', auth, async (req, res) => {
     await product.save();
 
     // Increment user's scan count
-    user.scansThisMonth += 1;
-    await user.save();
-
-    // Calculate remaining scans
-    const scansRemaining = user.tier === 'premium' 
-      ? 'Unlimited' 
-      : (user.tier === 'basic' ? 100 : 5) - user.scansThisMonth;
+    await user.incrementScans();
 
     res.json({
-      product,
-      scansRemaining,
-      scansThisMonth: user.scansThisMonth
+      success: true,
+      data: {
+        product,
+        scansRemaining: user.getScansRemaining(),
+        scansThisMonth: user.scansThisMonth
+      }
     });
 
   } catch (error) {
     console.error('Scan error:', error);
-    res.status(500).json({ message: 'Error scanning product' });
+    res.status(500).json({ success: false, message: 'Error scanning product' });
   }
 });
 
@@ -111,16 +111,17 @@ router.get('/search', auth, async (req, res) => {
     const { q } = req.query;
     
     if (!q) {
-      return res.status(400).json({ message: 'Search query required' });
+      return res.status(400).json({ success: false, message: 'Search query required' });
     }
 
     const products = await Product.find({
       $text: { $search: q }
     }).limit(20);
 
-    res.json(products);
+    res.json({ success: true, data: products });
   } catch (error) {
-    res.status(500).json({ message: 'Search failed' });
+    console.error(error);
+    res.status(500).json({ success: false, message: 'Search failed' });
   }
 });
 
@@ -128,9 +129,10 @@ router.get('/search', auth, async (req, res) => {
 router.get('/saved', auth, async (req, res) => {
   try {
     const user = await User.findById(req.user.id).populate('savedProducts');
-    res.json(user.savedProducts || []);
+    res.json({ success: true, data: user.savedProducts || [] });
   } catch (error) {
-    res.status(500).json({ message: 'Error fetching saved products' });
+    console.error(error);
+    res.status(500).json({ success: false, message: 'Error fetching saved products' });
   }
 });
 
@@ -142,13 +144,14 @@ router.post('/save/:productId', auth, async (req, res) => {
 
     // Check if already saved
     if (user.savedProducts.includes(productId)) {
-      return res.status(400).json({ message: 'Product already saved' });
+      return res.status(400).json({ success: false, message: 'Product already saved' });
     }
 
     // Check save limit
     const maxSaved = user.tier === 'premium' ? Infinity : (user.tier === 'basic' ? 100 : 10);
     if (user.savedProducts.length >= maxSaved) {
       return res.status(403).json({ 
+        success: false,
         message: `You've reached the maximum of ${maxSaved} saved products for your ${user.tier} plan.`
       });
     }
@@ -156,9 +159,10 @@ router.post('/save/:productId', auth, async (req, res) => {
     user.savedProducts.push(productId);
     await user.save();
 
-    res.json({ message: 'Product saved successfully' });
+    res.json({ success: true, message: 'Product saved successfully' });
   } catch (error) {
-    res.status(500).json({ message: 'Error saving product' });
+    console.error(error);
+    res.status(500).json({ success: false, message: 'Error saving product' });
   }
 });
 
@@ -173,9 +177,27 @@ router.delete('/save/:productId', auth, async (req, res) => {
     );
     await user.save();
 
-    res.json({ message: 'Product removed from saved' });
+    res.json({ success: true, message: 'Product removed from saved' });
   } catch (error) {
-    res.status(500).json({ message: 'Error removing product' });
+    console.error(error);
+    res.status(500).json({ success: false, message: 'Error removing product' });
+  }
+});
+
+// GET /api/products/prices/:barcode - Where to look for this product online.
+// There is no price source yet, so onlinePrices is empty and priceStats null.
+router.get('/prices/:barcode', auth, async (req, res) => {
+  try {
+    const product = await Product.findOne({ barcode: req.params.barcode });
+    if (!product) {
+      return res.status(404).json({ success: false, message: 'Product not found' });
+    }
+    res.json({
+      success: true,
+      data: { onlinePrices: [], priceStats: null, retailerLinks: retailerLinks(product) }
+    });
+  } catch {
+    res.status(500).json({ success: false, message: 'Error fetching prices' });
   }
 });
 
@@ -188,6 +210,7 @@ router.get('/:barcode', auth, async (req, res) => {
     }
     res.json({ success: true, data: product });
   } catch (error) {
+    console.error(error);
     res.status(500).json({ success: false, message: 'Error fetching product' });
   }
 });
