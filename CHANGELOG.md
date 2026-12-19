@@ -7,6 +7,10 @@
   rules in `.skills/` and a check that keeps them consistent. It replaces two
   older copies and the `.muse/` folder.
 
+### Fixed
+- The Tulip logo shows again: the page asked for an image file that does not
+  exist.
+
 ## [2.1.0] - 2026-07-08
 
 ### Fixed
