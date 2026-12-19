@@ -1,4 +1,7 @@
 /** Backend (server/) Jest config — kept separate from the Vite frontend. */
+// `npm run test:api` starts Jest with --experimental-vm-modules: the MongoDB
+// driver loads a Node module with import(), which Jest blocks otherwise, and
+// every connection then times out.
 module.exports = {
   rootDir: "..",
   testEnvironment: "node",
