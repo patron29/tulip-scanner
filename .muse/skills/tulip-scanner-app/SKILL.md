@@ -16,7 +16,7 @@ dark mode, and pull-to-refresh.
 Repo: `https://github.com/patron29/tulip-scanner-app.git`, checked out on
 branch `revamp/modernize` (the modernization branch — not `main`), HEAD
 `bfeec4e` as of the Dec 12, 2026 inspection. Local checkout:
-`tulip-scanner-app/`. CI
+`/Users/npatron/projects/tulip-scanner-app`. CI
 (`.github/workflows/ci.yml`) runs lint + test + build on pushes to
 `main` and `revamp/**`.
 
