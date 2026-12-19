@@ -10,7 +10,7 @@ Barcode scanner web app and its API, in one project and one deployment.
 
 ## Run it on your computer
 
-You need Node 20 or newer, and MongoDB (local, or a free Atlas cluster).
+You need Node 22 or newer, and MongoDB (local, or a free Atlas cluster).
 
 ```bash
 npm install

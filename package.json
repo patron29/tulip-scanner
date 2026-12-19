@@ -41,7 +41,7 @@
     "db:reset": "node server/scripts/reset-db.js"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "browserslist": [
     "defaults"

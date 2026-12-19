@@ -15,7 +15,7 @@ const check = (ok, good, bad) => {
 console.log('\n🔍 Checking Tulip setup...\n');
 
 const nodeMajor = Number(process.versions.node.split('.')[0]);
-check(nodeMajor >= 20, `Node.js ${process.version}`, `Node.js ${process.version} is too old: install version 20 or newer`);
+check(nodeMajor >= 22, `Node.js ${process.version}`, `Node.js ${process.version} is too old: install version 22 or newer`);
 
 const installed = fs.existsSync(path.join(root, 'node_modules'));
 check(installed, 'Dependencies installed', 'Dependencies are missing: run npm install');

@@ -46,7 +46,7 @@ signed in.
 
 ## Running the API as a normal server
 
-`npm run start:api` runs the same API on any Node 20+ host and listens on
+`npm run start:api` runs the same API on any Node 22+ host and listens on
 `PORT` (5001 if empty). With `NODE_ENV=production` it stops at start if
 `MONGODB_URI` or `JWT_SECRET` is missing. Behind a proxy or load balancer, set
 `TRUST_PROXY` to the number of proxies (usually 1). If the web app is on another address,
