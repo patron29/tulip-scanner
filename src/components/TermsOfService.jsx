@@ -4,7 +4,7 @@ import { Sheet } from './ui';
 const TermsOfService = ({ onClose }) => (
   <Sheet titleId="terms-dialog-title" onClose={onClose} closeLabel="Close Terms of Service" wide>
       <h2 id="terms-dialog-title" className="mb-1 pr-10 text-2xl font-extrabold tracking-tight">Terms of Service</h2>
-      <p className="mb-4 text-sm text-muted">Last updated: {new Date().toLocaleDateString()}</p>
+      <p className="mb-4 text-sm text-muted">Last updated: December 20, 2026</p>
       
       <section className="mb-6 leading-relaxed">
         <h3 className="mb-2 text-lg font-bold">1. Acceptance of Terms</h3>

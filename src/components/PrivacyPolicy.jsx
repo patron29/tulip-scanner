@@ -4,7 +4,7 @@ import { Sheet } from './ui';
 const PrivacyPolicy = ({ onClose }) => (
   <Sheet titleId="privacy-dialog-title" onClose={onClose} closeLabel="Close Privacy Policy" wide>
       <h2 id="privacy-dialog-title" className="mb-1 pr-10 text-2xl font-extrabold tracking-tight">Privacy Policy</h2>
-      <p className="mb-4 text-sm text-muted">Last updated: {new Date().toLocaleDateString()}</p>
+      <p className="mb-4 text-sm text-muted">Last updated: December 20, 2026</p>
       
       <section className="mb-6 leading-relaxed">
         <h3 className="mb-2 text-lg font-bold">1. Information We Collect</h3>
@@ -17,6 +17,10 @@ const PrivacyPolicy = ({ onClose }) => (
           <li>Usage data and app analytics</li>
           <li>Device information (type, operating system)</li>
         </ul>
+        <p className="text-ink mt-4">
+          You can look up products without an account. Products you save that way are kept only in your
+          browser, on your device, and are not sent to us. Clearing your browser data removes them.
+        </p>
       </section>
 
       <section className="mb-6 leading-relaxed">
@@ -46,6 +50,12 @@ const PrivacyPolicy = ({ onClose }) => (
           <li>With service providers who assist in operating our App</li>
           <li>In connection with a merger or acquisition</li>
         </ul>
+        <p className="text-ink mt-4">
+          When you scan or type a barcode, the barcode number is sent to Open Food Facts and its sister
+          sites (Open Beauty Facts, Open Pet Food Facts and Open Products Facts) to fetch the product's
+          details. Only the barcode is sent, not your account or anything else about you, but those sites
+          can see your device's IP address as with any website. Their own privacy policies apply.
+        </p>
       </section>
 
       <section className="mb-6 leading-relaxed">
@@ -110,7 +120,6 @@ const PrivacyPolicy = ({ onClose }) => (
         <p className="text-ink">
           If you have any questions about this Privacy Policy, please contact us at:
           <br />Email: privacy@tulipapp.com
-          <br />Address: Tulip App, Privacy Department, [Your Address]
         </p>
       </section>
   </Sheet>
