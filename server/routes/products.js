@@ -85,7 +85,7 @@ async function fetchFromExternalAPI(barcode) {
           imageUrl: product.image_url || null,
           ingredients: product.ingredients_text || '',
           nutritionFacts: {
-            calories: product.nutriments?.energy_kcal || 0,
+            calories: product.nutriments?.['energy-kcal_100g'] || 0,
             fat: product.nutriments?.fat || 0,
             protein: product.nutriments?.proteins || 0,
             carbs: product.nutriments?.carbohydrates || 0,

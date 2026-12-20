@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Added
+- Anyone can scan or type a barcode without an account. The facts come straight
+  from Open Food Facts and its sister sites, which also credit the source.
+- Products show allergens, Nutri-Score and nutrition where they are known.
+- Without an account, up to 10 products can be saved in the browser.
+
 ### Changed
 - New look for every screen, with colours taken from the app icon and one
   typeface served by the app itself. Light and dark share one list of colours
@@ -20,6 +26,8 @@
   older copies and the `.muse/` folder.
 
 ### Fixed
+- The API stored 0 calories for every product, because it read a field that
+  does not exist.
 - The barcode can be typed when the camera does not start; the button did
   nothing before.
 - The Saved button on a product removes it again, with Undo.

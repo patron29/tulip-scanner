@@ -41,14 +41,7 @@ const HomeScreen = ({
           <p className="mt-3 max-w-[24ch] text-base font-medium sm:max-w-md">
             Scan a barcode to see what&rsquo;s in it and where to buy it.
           </p>
-          {!user ? (
-            <div className="mt-6 max-w-[11.5rem] min-[380px]:max-w-[14rem]">
-              <button type="button" onClick={() => setShowLogin('register')} className="btn-primary w-full px-3">
-                Create a free account
-              </button>
-              <p className="mt-2 text-sm font-medium">5 free scans every month.</p>
-            </div>
-          ) : outOfScans ? (
+          {outOfScans ? (
             <div className="mt-6 max-w-[11.5rem] min-[380px]:max-w-[14rem]">
               <button type="button" onClick={() => setCurrentScreen('subscription')} className="btn-primary w-full px-3">
                 See plans
@@ -85,8 +78,7 @@ const HomeScreen = ({
           </div>
         )}
 
-        {user && (
-          <form onSubmit={handleSearch}>
+        <form onSubmit={handleSearch}>
             <label htmlFor="home-barcode-input" className="heading block">No camera? Type the barcode</label>
             <div className="mt-3 flex gap-2">
               <input
@@ -107,10 +99,9 @@ const HomeScreen = ({
               </button>
             </div>
             {error && <p id="home-barcode-error" role="alert" className="mt-2 text-sm font-medium text-danger">{error}</p>}
-          </form>
-        )}
+        </form>
 
-        {user ? (
+        {user || savedProducts.length > 0 ? (
           <section>
             <div className="flex items-center justify-between">
               <h2 className="heading">Saved products</h2>
@@ -135,8 +126,8 @@ const HomeScreen = ({
             <h2 className="heading">What a scan tells you</h2>
             <dl className="mt-3 divide-y divide-line border-y border-line">
               {[
-                ['What it is', 'Name, brand, category and rating.'],
-                ['What’s in it', 'Ingredients, certifications and a health score for food and care products.'],
+                ['What it is', 'Name, brand and category, for food, care and many other products.'],
+                ['What’s in it', 'Ingredients, allergens and nutrition.'],
                 ['Where to buy it', 'Links that search the big shops for that exact product.'],
               ].map(([term, text]) => (
                 <div key={term} className="py-4 sm:flex sm:gap-6">
@@ -146,6 +137,13 @@ const HomeScreen = ({
               ))}
             </dl>
           </section>
+        )}
+
+        {!user && (
+          <p className="text-muted">
+            You don&rsquo;t need an account. What you save stays in this browser.{' '}
+            <button type="button" onClick={() => setShowLogin('register')} className="link">Create an account</button>
+          </p>
         )}
       </div>
     </div>

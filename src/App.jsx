@@ -22,7 +22,7 @@ function MainApp() {
   const [showUpgrade, setShowUpgrade] = useState(false);
 
   // Signing out on a screen that needs an account goes back to home.
-  const needsAccount = !['home', 'subscription', 'settings'].includes(currentScreen);
+  const needsAccount = currentScreen === 'profile';
   const screen = !user && needsAccount ? 'home' : currentScreen;
 
   return (

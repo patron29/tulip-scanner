@@ -212,11 +212,6 @@ const AppContent = ({ onShowLogin, currentScreen, setCurrentScreen, showUpgrade,
 
   // Check if user can scan
   const canScan = useCallback(() => {
-    if (!user) {
-      onShowLogin(true);
-      return false;
-    }
-    
     // Check rate limiting
     const rateLimit = ValidationRules.checkRateLimit('scan', 10, 60000);
     if (!rateLimit.allowed) {
@@ -224,14 +219,14 @@ const AppContent = ({ onShowLogin, currentScreen, setCurrentScreen, showUpgrade,
       return false;
     }
     
-    const remainingScans = getRemainingScans(user);
-    if (remainingScans === 0) {
+    // Plans count scans per account. Without one there is nothing to count.
+    if (user && getRemainingScans(user) === 0) {
       setShowUpgrade(true);
       return false;
     }
     
     return true;
-  }, [user, onShowLogin, setShowUpgrade]);
+  }, [user, setShowUpgrade]);
 
   // Save a product, or remove it when it is already saved
   const saveProduct = useCallback((product) => {
@@ -248,8 +243,8 @@ const AppContent = ({ onShowLogin, currentScreen, setCurrentScreen, showUpgrade,
     const maxSaved = TIER_FEATURES[user?.tier || 'free'].limitations.maxSavedProducts;
     if (savedProducts.length >= maxSaved) {
       setToast({
-        text: `Your plan saves up to ${maxSaved} products.`,
-        action: { label: 'See plans', run: () => setShowUpgrade(true) },
+        text: user ? `Your plan saves up to ${maxSaved} products.` : `You can save up to ${maxSaved} products without an account.`,
+        action: user && { label: 'See plans', run: () => setShowUpgrade(true) },
       });
       return;
     }
@@ -337,7 +332,7 @@ const AppContent = ({ onShowLogin, currentScreen, setCurrentScreen, showUpgrade,
       setCurrentScreen('product-detail');
       setManualBarcode('');
 
-      if (checkFeatureAccess(user?.tier || 'free', 'maxRetailers') > 3) {
+      if (user && checkFeatureAccess(user.tier, 'maxRetailers') > 3) {
         handleFetchPriceComparison(product.name, product.brand);
       }
     } catch (err) {
@@ -436,8 +431,8 @@ const AppContent = ({ onShowLogin, currentScreen, setCurrentScreen, showUpgrade,
 
   // Tabs that need an account ask for it instead of opening empty.
   const selectTab = useCallback((screen) => {
-    if (!user && !['home', 'subscription'].includes(screen)) {
-      onShowLogin(screen === 'scanner' ? 'register' : 'login');
+    if (!user && screen === 'profile') {
+      onShowLogin('login');
       return;
     }
     setError('');
@@ -489,6 +484,7 @@ const AppContent = ({ onShowLogin, currentScreen, setCurrentScreen, showUpgrade,
             setAppliedCoupon={setAppliedCoupon}
             setAvailableCoupons={setAvailableCoupons}
             userTier={user?.tier || 'free'}
+            hasAccount={Boolean(user)}
             setShowUpgrade={setShowUpgrade}
             showPrices={appSettings.display.showPrices}
             onBack={() => setCurrentScreen(productOrigin)}

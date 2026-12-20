@@ -43,12 +43,15 @@ describe('navigation', () => {
     auth.user = null;
   });
 
-  test('signed out, the Scan tab offers an account and stays on home', () => {
+  test('signed out, the scanner opens and only Account asks to sign in', () => {
     const onShowLogin = vi.fn();
     render(<Shell onShowLogin={onShowLogin} />);
-    fireEvent.click(tab('Scan'));
-    expect(onShowLogin).toHaveBeenCalledWith('register');
+    fireEvent.click(tab('Account'));
+    expect(onShowLogin).toHaveBeenCalledWith('login');
     expect(tab('Home')).toHaveAttribute('aria-current', 'page');
+    fireEvent.click(tab('Scan'));
+    expect(onShowLogin).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('navigation', { name: 'Main' })).toBeNull(); // the scanner fills the screen
   });
 
   test('signed out, plans can be read without an account', async () => {
