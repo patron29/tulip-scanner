@@ -12,7 +12,7 @@ const TulipLogo = ({ size = 'medium', className = '' }) => {
 
   return (
     <img 
-      src="/tulip-icon.png" 
+      src="/tulip-icon-192.png" 
       alt="Tulip Logo"
       width={pixelSize}
       height={pixelSize}
