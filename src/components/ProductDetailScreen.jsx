@@ -5,6 +5,7 @@ import { checkFeatureAccess, TIER_FEATURES } from '../utils/tierConfig';
 import PriceComparison from './PriceComparison';
 import CouponList from './CouponList';
 import PriceHistoryChart from './PriceHistoryChart';
+import ProductFacts from './ProductFacts';
 import RetailerLinks from './RetailerLinks';
 import ProductIcon from './icons/ProductIcon';
 import { ScreenHeader } from './ui';
@@ -76,6 +77,7 @@ const ProductDetailScreen = ({
   setAppliedCoupon,
   setAvailableCoupons,
   userTier = 'free',
+  hasAccount = true,
   setShowUpgrade,
   showPrices = true,
   onBack,
@@ -126,7 +128,7 @@ const ProductDetailScreen = ({
             productName={scannedProduct.name}
           />
           <div className="min-w-0">
-            <p className="font-medium text-muted">{scannedProduct.brand}</p>
+            {scannedProduct.brand !== 'Unknown Brand' && <p className="font-medium text-muted">{scannedProduct.brand}</p>}
             <h2 className="break-words text-2xl font-extrabold leading-tight tracking-tight">{scannedProduct.name}</h2>
             {scannedProduct.rating > 0 && (
               <p className="mt-1.5 flex items-center gap-1.5 text-sm font-semibold">
@@ -148,7 +150,7 @@ const ProductDetailScreen = ({
           </div>
         )}
 
-        <RetailerLinks barcode={scannedProduct.barcode} />
+        <RetailerLinks product={scannedProduct} hasAccount={hasAccount} />
 
         <section>
           <h2 className="heading">What&rsquo;s in it</h2>
@@ -185,7 +187,9 @@ const ProductDetailScreen = ({
           </dl>
         </section>
 
-        {showPrices ? (
+        <ProductFacts product={scannedProduct} />
+
+        {!hasAccount ? null : showPrices ? (
           <PriceComparison
             priceComparison={priceComparison}
             loadingPrices={loadingPrices}
@@ -213,7 +217,7 @@ const ProductDetailScreen = ({
         {hasHistory && showPrices && <PriceHistoryChart productName={scannedProduct.name} />}
 
         {/* One offer, not one for every locked feature */}
-        {!hasHistory && (
+        {hasAccount && !hasHistory && (
           <section className="rounded-2xl bg-petal-soft p-5 text-petal-ink">
             <h2 className="text-lg font-bold">More on the Basic plan</h2>
             <p className="mt-1">Compare every shop, see price history and get coupons for ${TIER_FEATURES.basic.price} a month.</p>

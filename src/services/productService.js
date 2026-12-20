@@ -1,6 +1,7 @@
 // Product Service - Connects to Backend API
 import { config } from '../utils/config';
 import logger from '../utils/logger';
+import { lookUpOpenFacts } from './openFacts';
 import { normalizeDisplayText, safeUrl } from '../utils/sanitize';
 
 const API_BASE_URL = config.apiUrl;
@@ -208,8 +209,18 @@ export const getOnlinePrices = async (barcode) => {
 };
 
 // Alias function for backwards compatibility with existing frontend code
+// With an account the API answers and counts the scan. Without one the facts
+// come straight from the open product databases.
 export const fetchProductFromAPI = async (barcode) => {
-  return productService.getProductByBarcode(barcode);
+  if (!localStorage.getItem('token')) return lookUpOpenFacts(barcode);
+
+  const [product, facts] = await Promise.all([
+    productService.getProductByBarcode(barcode),
+    lookUpOpenFacts(barcode).catch(() => null), // extra: never in the way of the scan
+  ]);
+  if (!facts) return product;
+  const { allergens, traces, nutrition, nutriScore, source } = facts;
+  return { ...product, allergens, traces, nutrition, nutriScore, source };
 };
 
 export default productService;

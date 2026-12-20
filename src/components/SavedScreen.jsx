@@ -25,6 +25,9 @@ const SavedScreen = ({ savedProducts, onOpen, onScan, user, compactView = false 
         </span>
       </ScreenHeader>
       <div className="screen">
+        {!user && savedProducts.length > 0 && (
+          <p className="mb-4 text-sm text-muted">Saved in this browser only.</p>
+        )}
         {savedProducts.length === 0 ? (
           <div className="py-12 text-center">
             <p className="heading">Nothing saved yet</p>

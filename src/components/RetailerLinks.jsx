@@ -1,16 +1,22 @@
 import React, { useState, useEffect } from 'react';
 import { ExternalLink, Loader } from 'lucide-react';
 import { getOnlinePrices } from '../services/productService';
+import { retailerLinks as searchLinks } from '../utils/retailers';
 import { safeUrl } from '../utils/sanitize';
 import RetailerLogo from './icons/RetailerLogo';
 
-const RetailerLinks = ({ barcode }) => {
+const RetailerLinks = ({ product, hasAccount = true }) => {
+  const { barcode } = product;
   const [priceData, setPriceData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
   const fetchPrices = async () => {
     if (!barcode) return;
+    if (!hasAccount) {
+      setPriceData({ retailerLinks: searchLinks(product) });
+      return;
+    }
 
     setLoading(true);
     setError(null);
@@ -100,7 +106,7 @@ const RetailerLinks = ({ barcode }) => {
               className="panel flex min-h-[52px] items-center gap-2.5 px-3 font-semibold transition-colors hover:bg-sunken"
             >
               <RetailerLogo retailer={retailer} size={20} className="flex-shrink-0 text-leaf-ink" />
-              <span className="min-w-0 flex-1 truncate">{retailer.name}</span>
+              <span className="min-w-0 flex-1 leading-tight">{retailer.name}</span>
               <ExternalLink size={15} className="flex-shrink-0 text-muted" aria-hidden="true" />
               <span className="sr-only">(opens in a new tab)</span>
             </a>
