@@ -1,315 +1,113 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { ArrowLeft, Bell, Shield, Eye, HelpCircle, FileText, Lock, ChevronRight, ToggleLeft, ToggleRight, Check } from 'lucide-react';
+import React, { useState } from 'react';
+import { ChevronRight, FileText, HelpCircle, Lock } from 'lucide-react';
 import { loadSettings, saveSettings } from '../utils/settings';
+import { ConfirmDialog, ScreenHeader } from './ui';
 
-const ToggleSwitch = ({ enabled, onToggle, disabled = false, label }) => (
+const DISPLAY_SETTINGS = [
+  ['darkMode', 'Dark mode', 'Easier on the eyes at night'],
+  ['compactView', 'Compact lists', 'Fit more saved products on the screen'],
+  ['showPrices', 'Show prices', 'Price comparison on product pages'],
+];
+
+const SettingSwitch = ({ label, hint, enabled, onToggle }) => (
   <button
-    onClick={onToggle}
-    disabled={disabled}
+    type="button"
     role="switch"
     aria-checked={enabled}
     aria-label={label}
-    className={`transition-all duration-200 ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:scale-110'}`}
+    onClick={onToggle}
+    className="flex min-h-[64px] w-full items-center gap-4 px-4 py-3 text-left transition-colors hover:bg-sunken"
   >
-    {enabled ? (
-      <ToggleRight size={28} className="text-purple-600" aria-hidden="true" />
-    ) : (
-      <ToggleLeft size={28} className="text-gray-400" aria-hidden="true" />
-    )}
+    <span className="flex-1">
+      <span className="block font-semibold">{label}</span>
+      <span className="block text-sm text-muted">{hint}</span>
+    </span>
+    <span className={`flex h-8 w-14 flex-shrink-0 items-center rounded-full p-1 transition-colors ${enabled ? 'bg-leaf' : 'bg-muted/50'}`}>
+      <span className={`h-6 w-6 rounded-full bg-surface transition-transform ${enabled ? 'translate-x-6' : ''}`} />
+    </span>
   </button>
 );
+
+const clearDeviceData = () => {
+  ['tulipSettings', 'user', 'token', 'tulip_saved_products'].forEach((key) => localStorage.removeItem(key));
+  Object.keys(localStorage)
+    .filter((key) => key.startsWith('rateLimit_'))
+    .forEach((key) => localStorage.removeItem(key));
+  window.location.reload();
+};
 
 const SettingsScreen = ({ user, setCurrentScreen, onShowTerms, onShowPrivacy, settings, updateSettings }) => {
   // Local settings state if not provided from parent (crash-safe, merged over defaults)
   const [localSettings, setLocalSettings] = useState(loadSettings);
+  const [confirmClear, setConfirmClear] = useState(false);
 
-  // Use provided settings or local state
-  const activeSettings = settings || localSettings;
-  const setSettings = updateSettings || setLocalSettings;
+  const active = settings || localSettings;
 
-  // State for showing save confirmation
-  const [showSaved, setShowSaved] = useState(false);
-  const savedTimeoutRef = useRef(null);
-
-  useEffect(() => {
-    return () => {
-      if (savedTimeoutRef.current) clearTimeout(savedTimeoutRef.current);
-    };
-  }, []);
-
-  const toggleSetting = (category, setting) => {
-    // Don't allow toggling price alerts if not premium
-    if (category === 'notifications' && setting === 'priceAlerts' && user?.tier !== 'premium') {
-      return;
+  const toggle = (key) => {
+    const next = { ...active, display: { ...active.display, [key]: !active.display[key] } };
+    if (updateSettings) {
+      updateSettings(next);
+    } else {
+      setLocalSettings(next);
+      saveSettings(next);
     }
-
-    const newSettings = {
-      ...activeSettings,
-      [category]: {
-        ...activeSettings[category],
-        [setting]: !activeSettings[category][setting]
-      }
-    };
-    setSettings(newSettings);
-
-    // Persist directly only when managing settings locally; the parent's
-    // updateSettings already saves.
-    if (!updateSettings) {
-      saveSettings(newSettings);
-    }
-
-    // Show saved indicator
-    setShowSaved(true);
-    if (savedTimeoutRef.current) clearTimeout(savedTimeoutRef.current);
-    savedTimeoutRef.current = setTimeout(() => setShowSaved(false), 2000);
   };
 
+  const links = [
+    [FileText, 'Terms of Service', onShowTerms],
+    [Lock, 'Privacy Policy', onShowPrivacy],
+    [HelpCircle, 'Help and support', () => window.open('mailto:support@tulipapp.com?subject=Help%20Request', '_blank')],
+  ];
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-pink-50 via-yellow-50 to-green-50">
-      {/* Header */}
-      <div className="bg-white shadow-sm">
-        <div className="max-w-md mx-auto p-4 flex items-center justify-between">
-          <button
-            onClick={() => setCurrentScreen('home')}
-            className="text-gray-600 hover:text-gray-800"
-            aria-label="Back to home"
-          >
-            <ArrowLeft size={24} aria-hidden="true" />
+    <div>
+      <ScreenHeader
+        title="Settings"
+        onBack={() => setCurrentScreen(user ? 'profile' : 'home')}
+        backLabel={user ? 'Back to account' : 'Back to home'}
+      />
+      <div className="screen space-y-8">
+        <section>
+          <h2 className="heading mb-3">Display</h2>
+          <div className="panel divide-y divide-line overflow-hidden">
+            {DISPLAY_SETTINGS.map(([key, label, hint]) => (
+              <SettingSwitch key={key} label={label} hint={hint} enabled={active.display[key]} onToggle={() => toggle(key)} />
+            ))}
+          </div>
+        </section>
+
+        <section>
+          <h2 className="heading mb-3">About</h2>
+          <div className="panel divide-y divide-line overflow-hidden">
+            {links.map(([Icon, label, onClick]) => (
+              <button key={label} type="button" onClick={() => onClick?.()} className="flex min-h-[56px] w-full items-center gap-3 px-4 text-left font-semibold transition-colors hover:bg-sunken">
+                <Icon size={20} className="text-muted" aria-hidden="true" />
+                <span className="flex-1">{label}</span>
+                <ChevronRight size={18} className="text-muted" aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <div>
+          <button type="button" onClick={() => setConfirmClear(true)} className="min-h-[44px] font-semibold text-danger underline-offset-4 hover:underline">
+            Clear data on this device
           </button>
-          <h2 className="text-lg font-semibold">Settings</h2>
-          <div className="w-6" />
+          <p className="text-sm text-muted">Signs you out and removes saved products and settings.</p>
         </div>
       </div>
 
-      <div className="max-w-md mx-auto p-4 space-y-4">
-        {/* Save Confirmation */}
-        {showSaved && (
-          <div role="status" className="fixed top-20 right-4 bg-green-600 text-white px-4 py-2 rounded-lg shadow-lg flex items-center gap-2 z-50 animate-pulse motion-reduce:animate-none">
-            <Check size={16} aria-hidden="true" />
-            <span className="text-sm font-medium">Settings saved!</span>
-          </div>
-        )}
-        {/* Notifications Settings */}
-        <div className="bg-white rounded-2xl shadow-lg p-6">
-          <h3 className="font-semibold text-lg mb-4 flex items-center gap-2">
-            <Bell size={20} className="text-purple-600" />
-            Notifications
-          </h3>
-          
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="flex-1">
-                <p className="font-medium text-gray-800">Price Drop Alerts</p>
-                <p className="text-xs text-gray-500">
-                  {user?.tier === 'premium' ? 'Get notified when prices drop' : 'Premium feature only'}
-                </p>
-              </div>
-              <ToggleSwitch 
-                enabled={activeSettings.notifications.priceAlerts}
-                onToggle={() => toggleSetting('notifications', 'priceAlerts')}
-                label="Price drop alerts"
-                disabled={user?.tier !== 'premium'}
-              />
-            </div>
-
-            <div className="flex items-center justify-between">
-              <div className="flex-1">
-                <p className="font-medium text-gray-800">Scan Reminders</p>
-                <p className="text-xs text-gray-500">Monthly reminder to use your scans</p>
-              </div>
-              <ToggleSwitch 
-                enabled={activeSettings.notifications.scanReminders}
-                onToggle={() => toggleSetting('notifications', 'scanReminders')}
-                label="Scan reminders"
-              />
-            </div>
-
-            <div className="flex items-center justify-between">
-              <div className="flex-1">
-                <p className="font-medium text-gray-800">Promotions & Offers</p>
-                <p className="text-xs text-gray-500">Special deals and discounts</p>
-              </div>
-              <ToggleSwitch 
-                enabled={activeSettings.notifications.promotions}
-                onToggle={() => toggleSetting('notifications', 'promotions')}
-                label="Promotions and offers"
-              />
-            </div>
-
-            <div className="flex items-center justify-between">
-              <div className="flex-1">
-                <p className="font-medium text-gray-800">App Updates</p>
-                <p className="text-xs text-gray-500">New features and improvements</p>
-              </div>
-              <ToggleSwitch 
-                enabled={activeSettings.notifications.appUpdates}
-                onToggle={() => toggleSetting('notifications', 'appUpdates')}
-                label="App updates"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Privacy Settings */}
-        <div className="bg-white rounded-2xl shadow-lg p-6">
-          <h3 className="font-semibold text-lg mb-4 flex items-center gap-2">
-            <Shield size={20} className="text-purple-600" />
-            Privacy
-          </h3>
-          
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="flex-1">
-                <p className="font-medium text-gray-800">Share Analytics</p>
-                <p className="text-xs text-gray-500">Help us improve the app</p>
-              </div>
-              <ToggleSwitch 
-                enabled={activeSettings.privacy.shareAnalytics}
-                onToggle={() => toggleSetting('privacy', 'shareAnalytics')}
-                label="Share analytics"
-              />
-            </div>
-
-            <div className="flex items-center justify-between">
-              <div className="flex-1">
-                <p className="font-medium text-gray-800">Personalized Ads</p>
-                <p className="text-xs text-gray-500">Show relevant advertisements</p>
-              </div>
-              <ToggleSwitch 
-                enabled={activeSettings.privacy.personalizedAds}
-                onToggle={() => toggleSetting('privacy', 'personalizedAds')}
-                label="Personalized ads"
-              />
-            </div>
-
-            <div className="flex items-center justify-between">
-              <div className="flex-1">
-                <p className="font-medium text-gray-800">Location Services</p>
-                <p className="text-xs text-gray-500">Find deals near you</p>
-              </div>
-              <ToggleSwitch 
-                enabled={activeSettings.privacy.locationServices}
-                onToggle={() => toggleSetting('privacy', 'locationServices')}
-                label="Location services"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Display Settings */}
-        <div className="bg-white rounded-2xl shadow-lg p-6">
-          <h3 className="font-semibold text-lg mb-4 flex items-center gap-2">
-            <Eye size={20} className="text-purple-600" />
-            Display
-          </h3>
-          
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="flex-1">
-                <p className="font-medium text-gray-800">Dark Mode</p>
-                <p className="text-xs text-gray-500">Easier on the eyes at night</p>
-              </div>
-              <ToggleSwitch 
-                enabled={activeSettings.display.darkMode}
-                onToggle={() => toggleSetting('display', 'darkMode')}
-                label="Dark mode"
-              />
-            </div>
-
-            <div className="flex items-center justify-between">
-              <div className="flex-1">
-                <p className="font-medium text-gray-800">Compact View</p>
-                <p className="text-xs text-gray-500">Show more items on screen</p>
-              </div>
-              <ToggleSwitch 
-                enabled={activeSettings.display.compactView}
-                onToggle={() => toggleSetting('display', 'compactView')}
-                label="Compact view"
-              />
-            </div>
-
-            <div className="flex items-center justify-between">
-              <div className="flex-1">
-                <p className="font-medium text-gray-800">Show Prices</p>
-                <p className="text-xs text-gray-500">Display prices in search results</p>
-              </div>
-              <ToggleSwitch 
-                enabled={activeSettings.display.showPrices}
-                onToggle={() => toggleSetting('display', 'showPrices')}
-                label="Show prices"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* About Section */}
-        <div className="bg-white rounded-2xl shadow-lg p-6">
-          <h3 className="font-semibold text-lg mb-4">About</h3>
-          
-          <div className="space-y-3">
-            <button
-              onClick={() => onShowTerms && onShowTerms()}
-              className="w-full flex items-center justify-between p-3 hover:bg-gray-50 rounded-lg transition-colors"
-            >
-              <div className="flex items-center gap-3">
-                <FileText size={20} className="text-gray-600" />
-                <span className="text-gray-800">Terms of Service</span>
-              </div>
-              <ChevronRight size={20} className="text-gray-400" />
-            </button>
-
-            <button
-              onClick={() => onShowPrivacy && onShowPrivacy()}
-              className="w-full flex items-center justify-between p-3 hover:bg-gray-50 rounded-lg transition-colors"
-            >
-              <div className="flex items-center gap-3">
-                <Lock size={20} className="text-gray-600" />
-                <span className="text-gray-800">Privacy Policy</span>
-              </div>
-              <ChevronRight size={20} className="text-gray-400" />
-            </button>
-
-            <button
-              onClick={() => window.open('mailto:support@tulipapp.com?subject=Help%20Request', '_blank')}
-              className="w-full flex items-center justify-between p-3 hover:bg-gray-50 rounded-lg transition-colors"
-            >
-              <div className="flex items-center gap-3">
-                <HelpCircle size={20} className="text-gray-600" />
-                <span className="text-gray-800">Help & Support</span>
-              </div>
-              <ChevronRight size={20} className="text-gray-400" />
-            </button>
-
-            <div className="pt-4 border-t border-gray-200">
-              <div className="text-center">
-                <p className="text-sm text-gray-600">Tulip Version 2.0.0</p>
-                <p className="text-xs text-gray-500 mt-1">© 2026 Tulip App</p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Clear Data */}
-        <div className="bg-white rounded-2xl shadow-lg p-6">
-          <button 
-            onClick={() => {
-              if (window.confirm('This will clear all cached data and reset your settings. Are you sure?')) {
-                localStorage.removeItem('tulipSettings');
-                localStorage.removeItem('user');
-                localStorage.removeItem('token');
-                localStorage.removeItem('tulip_saved_products');
-                Object.keys(localStorage)
-                  .filter((key) => key.startsWith('rateLimit_'))
-                  .forEach((key) => localStorage.removeItem(key));
-                window.location.reload();
-              }
-            }}
-            className="w-full text-red-600 font-medium hover:text-red-700"
-          >
-            Clear Cache & Data
-          </button>
-        </div>
-      </div>
+      {confirmClear && (
+        <ConfirmDialog
+          title="Clear data on this device?"
+          confirmLabel="Clear data"
+          danger
+          onConfirm={clearDeviceData}
+          onClose={() => setConfirmClear(false)}
+        >
+          You will be signed out, and your saved products and settings here will be gone for good.
+        </ConfirmDialog>
+      )}
     </div>
   );
 };

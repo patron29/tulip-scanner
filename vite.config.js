@@ -35,7 +35,7 @@ export default defineConfig(({ mode }) => {
         // public/manifest.json is the source of truth; don't generate one.
         manifest: false,
         workbox: {
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,json,webmanifest}'],
+          globPatterns: ['**/*.{js,css,html,ico,png,svg,json,webmanifest,woff2}'],
           // Never serve the SPA shell for API calls
           navigateFallbackDenylist: [/^\/api\//],
         },

@@ -2,20 +2,104 @@
 @tailwind components;
 @tailwind utilities;
 
-body {
-  margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+@font-face {
+  font-family: 'Figtree';
+  src: url('/fonts/figtree.woff2') format('woff2');
+  font-weight: 300 900;
+  font-display: swap;
 }
 
-code {
-  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
-    monospace;
+/* The palette comes from the app icon: butter, petal and leaf. */
+:root {
+  color-scheme: light;
+  --page: 246 249 244;
+  --surface: 255 255 255;
+  --sunken: 236 242 233;
+  --line: 217 226 213;
+  --ink: 22 38 27;
+  --muted: 82 98 87;
+  --leaf: 29 107 60;
+  --leaf-on: 255 255 255;
+  --leaf-soft: 220 239 223;
+  --leaf-ink: 22 84 47;
+  --butter: 255 230 150;
+  --butter-ink: 66 52 0;
+  --petal: 255 153 194;
+  --petal-soft: 255 228 239;
+  --petal-ink: 148 26 82;
+  --danger: 179 38 30;
+  --danger-soft: 252 232 230;
 }
 
-* {
-  box-sizing: border-box;
+.dark-mode {
+  color-scheme: dark;
+  --page: 15 21 16;
+  --surface: 25 33 27;
+  --sunken: 35 45 38;
+  --line: 50 63 54;
+  --ink: 237 244 238;
+  --muted: 165 181 169;
+  --leaf: 132 212 149;
+  --leaf-on: 10 36 19;
+  --leaf-soft: 32 58 41;
+  --leaf-ink: 160 226 174;
+  --butter: 62 52 18;
+  --butter-ink: 255 232 163;
+  --petal: 255 153 194;
+  --petal-soft: 66 32 48;
+  --petal-ink: 255 184 213;
+  --danger: 255 180 171;
+  --danger-soft: 72 28 25;
+}
+
+@layer base {
+  body {
+    @apply bg-page font-sans text-ink antialiased;
+  }
+
+  :focus-visible {
+    @apply outline outline-2 outline-offset-2 outline-leaf;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full px-5 font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply btn bg-leaf text-leaf-on hover:bg-leaf/90;
+  }
+  .btn-quiet {
+    @apply btn border border-line bg-surface text-ink hover:bg-sunken;
+  }
+  .btn-danger {
+    @apply btn bg-danger text-page hover:bg-danger/90;
+  }
+  .link {
+    @apply inline-flex min-h-[44px] items-center gap-1.5 font-semibold text-leaf-ink underline-offset-4 hover:underline;
+  }
+  .icon-btn {
+    @apply inline-flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full text-ink transition-colors hover:bg-sunken;
+  }
+  .field {
+    @apply h-12 w-full rounded-xl border border-line bg-surface px-4 text-base text-ink placeholder:text-muted/70 focus:border-leaf focus:outline-none focus:ring-2 focus:ring-leaf/30 disabled:opacity-60;
+  }
+  .panel {
+    @apply rounded-2xl border border-line bg-surface;
+  }
+  .screen {
+    @apply mx-auto w-full max-w-2xl px-4 pb-10 pt-4 sm:px-6;
+  }
+  .heading {
+    @apply text-lg font-bold leading-snug text-ink;
+  }
 }

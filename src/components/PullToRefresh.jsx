@@ -98,7 +98,7 @@ const PullToRefresh = ({ onRefresh, children, threshold = 80 }) => {
         }}
       >
         <div
-          className={`bg-white rounded-full shadow-lg p-3 ${isRefreshing ? 'animate-spin motion-reduce:animate-none' : ''}`}
+          className={`bg-surface rounded-full shadow-lg p-3 ${isRefreshing ? 'animate-spin motion-reduce:animate-none' : ''}`}
           style={{
             transform: `rotate(${rotation}deg) scale(${scale})`
           }}
@@ -106,7 +106,7 @@ const PullToRefresh = ({ onRefresh, children, threshold = 80 }) => {
           <RefreshCw
             size={24}
             aria-hidden="true"
-            className={`${pullDistance >= threshold ? 'text-purple-600' : 'text-gray-400'} transition-colors`}
+            className={`${pullDistance >= threshold ? 'text-leaf-ink' : 'text-muted'} transition-colors`}
           />
         </div>
       </div>
@@ -125,9 +125,9 @@ const PullToRefresh = ({ onRefresh, children, threshold = 80 }) => {
 
       {/* Loading overlay */}
       {isRefreshing && (
-        <div className="absolute inset-0 bg-white bg-opacity-50 flex items-start justify-center pt-20 z-30">
-          <div className="bg-white rounded-full shadow-lg p-3 animate-spin motion-reduce:animate-none">
-            <RefreshCw size={24} className="text-purple-600" aria-hidden="true" />
+        <div className="absolute inset-0 bg-page/60 flex items-start justify-center pt-20 z-30">
+          <div className="bg-surface rounded-full shadow-lg p-3 animate-spin motion-reduce:animate-none">
+            <RefreshCw size={24} className="text-leaf-ink" aria-hidden="true" />
           </div>
           <span className="sr-only" role="status">Refreshing content</span>
         </div>

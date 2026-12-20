@@ -1,6 +1,6 @@
 import React from 'react';
-import { AlertTriangle, RefreshCw, Home } from 'lucide-react';
 import { logger } from '../utils/logger';
+import TulipMark from './TulipMark';
 
 // A dynamic import fails like this when the deployed assets changed under a
 // running session (new deploy) or the connection dropped mid-load.
@@ -60,50 +60,31 @@ class ErrorBoundary extends React.Component {
     if (this.state.hasError) {
       const chunkError = isChunkLoadError(this.state.error);
       return (
-        <div className="min-h-screen bg-gradient-to-br from-pink-50 to-purple-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-xl p-8 max-w-md w-full text-center" role="alert">
-            <div className="mb-6">
-              <div className="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <AlertTriangle size={40} className="text-red-700" aria-hidden="true" />
-              </div>
-              <h1 className="text-2xl font-bold text-gray-800 mb-2">
-                {chunkError ? 'Connection problem' : 'Oops! Something went wrong'}
-              </h1>
-              <p className="text-gray-600">
-                {chunkError
-                  ? "We couldn't load part of the app. Please check your connection and try again."
-                  : "We're sorry, but something unexpected happened. Don't worry, your data is safe."}
-              </p>
-            </div>
+        <div className="flex min-h-dvh items-center justify-center p-6">
+          <div className="w-full max-w-sm" role="alert">
+            <TulipMark className="h-20 w-16" />
+            <h1 className="mt-5 text-2xl font-extrabold tracking-tight">
+              {chunkError ? 'Connection problem' : 'Something went wrong'}
+            </h1>
+            <p className="mt-2 text-muted">
+              {chunkError
+                ? "We couldn't load part of the app. Please check your connection and try again."
+                : 'Tulip hit a problem it did not expect. Your saved products are still here.'}
+            </p>
 
             {import.meta.env.DEV && this.state.error && (
-              <details className="mb-6 text-left">
-                <summary className="cursor-pointer text-sm text-gray-500 hover:text-gray-700">
-                  Error details (development only)
-                </summary>
-                <pre className="mt-2 text-xs bg-gray-100 p-2 rounded overflow-auto max-h-40">
+              <details className="mt-4">
+                <summary className="cursor-pointer text-sm text-muted">Error details (development only)</summary>
+                <pre className="mt-2 max-h-40 overflow-auto rounded-xl bg-sunken p-2 text-xs">
                   {this.state.error.toString()}
                   {this.state.errorInfo && this.state.errorInfo.componentStack}
                 </pre>
               </details>
             )}
 
-            <div className="space-y-3">
-              <button
-                onClick={this.handleReset}
-                className="w-full bg-gradient-to-r from-pink-600 to-purple-600 text-white py-3 rounded-lg font-semibold hover:shadow-lg transition-all flex items-center justify-center gap-2"
-              >
-                <RefreshCw size={20} />
-                Try Again
-              </button>
-              
-              <button
-                onClick={this.handleGoHome}
-                className="w-full bg-gray-100 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-200 transition-all flex items-center justify-center gap-2"
-              >
-                <Home size={20} />
-                Go to Home
-              </button>
+            <div className="mt-6 space-y-3">
+              <button type="button" onClick={this.handleReset} className="btn-primary w-full">Try Again</button>
+              <button type="button" onClick={this.handleGoHome} className="btn-quiet w-full">Go to home</button>
             </div>
           </div>
         </div>

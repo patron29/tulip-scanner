@@ -8,11 +8,15 @@ import { ValidationRules } from '../utils/validation';
 import { normalizeDisplayText } from '../utils/sanitize';
 import { loadSettings, saveSettings } from '../utils/settings';
 import { Loader } from 'lucide-react';
+import AppHeader from './AppHeader';
 import PullToRefresh from './PullToRefresh';
+import TabBar from './TabBar';
+import { Toast } from './ui';
 import { logger } from '../utils/logger';
 
 // Lazy load screens
 const HomeScreen = lazy(() => import('./HomeScreen'));
+const SavedScreen = lazy(() => import('./SavedScreen'));
 const ScannerScreen = lazy(() => import('./ScannerScreen'));
 const ProductDetailScreen = lazy(() => import('./ProductDetailScreen'));
 const ProfileScreen = lazy(() => import('./ProfileScreen'));
@@ -24,17 +28,18 @@ const PrivacyPolicy = lazy(() => import('./PrivacyPolicy'));
 
 // Loading component for lazy loaded screens
 const ScreenLoader = () => (
-  <div className="min-h-screen flex items-center justify-center">
-    <Loader className="animate-spin motion-reduce:animate-none text-purple-600" size={32} aria-hidden="true" />
+  <div className="flex h-full items-center justify-center py-24">
+    <Loader className="animate-spin text-leaf-ink" size={32} aria-hidden="true" />
     <span className="sr-only" role="status">Loading</span>
   </div>
 );
 
 const SCREEN_TITLES = {
   home: 'Home',
+  saved: 'Saved',
   scanner: 'Scan a Product',
   'product-detail': 'Product Details',
-  profile: 'Profile',
+  profile: 'Account',
   settings: 'Settings',
   subscription: 'Plans',
 };
@@ -58,6 +63,8 @@ const AppContent = ({ onShowLogin, currentScreen, setCurrentScreen, showUpgrade,
       return [];
     }
   });
+  // Where the product screen was opened from, so Back returns there
+  const [productOrigin, setProductOrigin] = useState('home');
   const [isScanning, setIsScanning] = useState(false);
   const [manualBarcode, setManualBarcode] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -67,6 +74,10 @@ const AppContent = ({ onShowLogin, currentScreen, setCurrentScreen, showUpgrade,
   const [availableCoupons, setAvailableCoupons] = useState([]);
   const [appliedCoupon, setAppliedCoupon] = useState(null);
   
+  // Short messages at the bottom of the screen: { text, action } or null
+  const [toast, setToast] = useState(null);
+  const closeToast = useCallback(() => setToast(null), []);
+
   // Use ref to track if component is mounted
   const isMounted = useRef(true);
   
@@ -222,21 +233,29 @@ const AppContent = ({ onShowLogin, currentScreen, setCurrentScreen, showUpgrade,
     return true;
   }, [user, onShowLogin, setShowUpgrade]);
 
-  // Save product with limit checking
+  // Save a product, or remove it when it is already saved
   const saveProduct = useCallback((product) => {
-    const maxSaved = TIER_FEATURES[user?.tier || 'free'].limitations.maxSavedProducts;
-    if (savedProducts.length >= maxSaved) {
-      alert(`You've reached the maximum of ${maxSaved} saved products for your ${user?.tier || 'free'} plan. Upgrade to save more!`);
-      setShowUpgrade(true);
+    if (savedProducts.some((p) => p.barcode === product.barcode)) {
+      const before = savedProducts;
+      setSavedProducts((prev) => prev.filter((p) => p.barcode !== product.barcode));
+      setToast({
+        text: 'Removed from saved products.',
+        action: { label: 'Undo', run: () => setSavedProducts(before) },
+      });
       return;
     }
-    setSavedProducts(prev => {
-      if (!prev.find(p => p.barcode === product.barcode)) {
-        return [...prev, product];
-      }
-      return prev;
-    });
-  }, [user, savedProducts.length, setShowUpgrade]);
+
+    const maxSaved = TIER_FEATURES[user?.tier || 'free'].limitations.maxSavedProducts;
+    if (savedProducts.length >= maxSaved) {
+      setToast({
+        text: `Your plan saves up to ${maxSaved} products.`,
+        action: { label: 'See plans', run: () => setShowUpgrade(true) },
+      });
+      return;
+    }
+    setSavedProducts((prev) => [...prev, product]);
+    setToast({ text: 'Saved.' });
+  }, [user, savedProducts, setShowUpgrade]);
 
   // Fetch price comparison
   const handleFetchPriceComparison = useCallback(async (productName, brand) => {
@@ -314,6 +333,7 @@ const AppContent = ({ onShowLogin, currentScreen, setCurrentScreen, showUpgrade,
       setAppliedCoupon(null);
 
       setScannedProduct(product);
+      setProductOrigin('home');
       setCurrentScreen('product-detail');
       setManualBarcode('');
 
@@ -362,7 +382,6 @@ const AppContent = ({ onShowLogin, currentScreen, setCurrentScreen, showUpgrade,
   // Fetch coupons
   const handleFetchCoupons = useCallback(async (productName, brand, retailer = null) => {
     if (!checkFeatureAccess(user?.tier || 'free', 'hasCoupons')) {
-      alert('Coupons are available for Basic and Premium users. Upgrade to access deals!');
       setShowUpgrade(true);
       return;
     }
@@ -382,9 +401,10 @@ const AppContent = ({ onShowLogin, currentScreen, setCurrentScreen, showUpgrade,
     const result = await upgradeTier(tier);
     if (result.success) {
       setShowUpgrade(false);
-      alert(`You are now on the ${TIER_FEATURES[tier].name} plan.`);
+      setToast({ text: `You are now on the ${TIER_FEATURES[tier].name} plan.` });
     } else {
-      alert(`Your plan was not changed. ${result.error}`);
+      setShowUpgrade(false);
+      setToast({ text: `Your plan was not changed. ${result.error}` });
     }
   }, [upgradeTier, setShowUpgrade]);
 
@@ -400,6 +420,29 @@ const AppContent = ({ onShowLogin, currentScreen, setCurrentScreen, showUpgrade,
     setShowTerms(false);
     setShowPrivacy(false);
   }, [setShowUpgrade]);
+
+  const openProduct = useCallback((product) => {
+    setScannedProduct((current) => {
+      if (current?.barcode !== product.barcode) {
+        setPriceComparison(null);
+        setAvailableCoupons([]);
+        setAppliedCoupon(null);
+      }
+      return product;
+    });
+    setProductOrigin(currentScreen);
+    setCurrentScreen('product-detail');
+  }, [currentScreen, setCurrentScreen]);
+
+  // Tabs that need an account ask for it instead of opening empty.
+  const selectTab = useCallback((screen) => {
+    if (!user && !['home', 'subscription'].includes(screen)) {
+      onShowLogin(screen === 'scanner' ? 'register' : 'login');
+      return;
+    }
+    setError('');
+    setCurrentScreen(screen);
+  }, [user, onShowLogin, setCurrentScreen]);
 
   // Render content based on current route
   const renderContent = () => {
@@ -419,6 +462,17 @@ const AppContent = ({ onShowLogin, currentScreen, setCurrentScreen, showUpgrade,
           />
         );
         
+      case 'saved':
+        return (
+          <SavedScreen
+            savedProducts={savedProducts}
+            onOpen={openProduct}
+            onScan={() => setCurrentScreen('scanner')}
+            user={user}
+            compactView={appSettings.display.compactView}
+          />
+        );
+
       case 'product-detail':
         return (
           <ProductDetailScreen 
@@ -437,7 +491,7 @@ const AppContent = ({ onShowLogin, currentScreen, setCurrentScreen, showUpgrade,
             userTier={user?.tier || 'free'}
             setShowUpgrade={setShowUpgrade}
             showPrices={appSettings.display.showPrices}
-            onBack={() => setCurrentScreen('home')}
+            onBack={() => setCurrentScreen(productOrigin)}
           />
         );
         
@@ -471,8 +525,8 @@ const AppContent = ({ onShowLogin, currentScreen, setCurrentScreen, showUpgrade,
       case 'subscription':
         return (
           <SubscriptionScreen 
-            setCurrentScreen={setCurrentScreen}
             onUpgrade={handleUpgrade}
+            onShowLogin={onShowLogin}
           />
         );
         
@@ -487,10 +541,7 @@ const AppContent = ({ onShowLogin, currentScreen, setCurrentScreen, showUpgrade,
             isLoading={isLoading}
             error={error}
             savedProducts={savedProducts}
-            setScannedProduct={(product) => {
-              setScannedProduct(product);
-              setCurrentScreen('product-detail');
-            }}
+            setScannedProduct={openProduct}
             user={user}
             remainingScans={getRemainingScans(user)}
             setShowLogin={onShowLogin}
@@ -502,14 +553,19 @@ const AppContent = ({ onShowLogin, currentScreen, setCurrentScreen, showUpgrade,
 
   return (
     <>
-      {/* Main content with padding for header */}
-      <main ref={mainRef} tabIndex={-1} className="pt-14 h-screen focus:outline-none">
-        <PullToRefresh onRefresh={handleRefresh} threshold={80}>
-          <Suspense fallback={<ScreenLoader />}>
-            {renderContent()}
-          </Suspense>
-        </PullToRefresh>
-      </main>
+      <div className="flex h-dvh flex-col md:flex-row">
+        {currentScreen === 'home' && <AppHeader onShowLogin={onShowLogin} />}
+        <main ref={mainRef} tabIndex={-1} className="min-h-0 min-w-0 flex-1 focus:outline-none">
+          <PullToRefresh key={currentScreen} onRefresh={handleRefresh} threshold={80}>
+            <Suspense fallback={<ScreenLoader />}>
+              {renderContent()}
+            </Suspense>
+          </PullToRefresh>
+        </main>
+        {currentScreen !== 'scanner' && <TabBar currentScreen={currentScreen} onSelect={selectTab} />}
+      </div>
+
+      <Toast toast={toast} onClose={closeToast} />
 
       {/* Modals */}
       <Suspense fallback={null}>
