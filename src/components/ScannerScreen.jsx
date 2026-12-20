@@ -1,7 +1,21 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
-import { X, Loader, AlertCircle, Keyboard, Camera } from 'lucide-react';
+import { X, Loader } from 'lucide-react';
 import barcodeScanner from '../services/barcodeScanner';
 import { logger } from '../utils/logger';
+
+// The scanner is always dark, so its buttons do not follow the theme
+const LIGHT_BUTTON = 'flex min-h-[48px] w-full items-center justify-center rounded-full bg-white px-6 font-semibold text-black disabled:opacity-50';
+const OUTLINE_BUTTON = 'flex min-h-[48px] w-full items-center justify-center rounded-full border-2 border-white/70 px-6 font-semibold text-white';
+
+const Message = ({ title, text, children }) => (
+  <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/90 px-6">
+    <div role="alert" className="w-full max-w-sm text-center">
+      <h2 className="text-2xl font-bold">{title}</h2>
+      <p className="mt-2 text-white/80">{text}</p>
+      <div className="mt-6 space-y-3">{children}</div>
+    </div>
+  </div>
+);
 
 const ScannerScreen = ({
   setCurrentScreen,
@@ -151,6 +165,9 @@ const ScannerScreen = ({
       barcodeScanner.pause();
     } else if (showManualInput && scannerState === 'PAUSED') {
       barcodeScanner.resume();
+    } else if (showManualInput && scannerState !== 'SCANNING') {
+      // The camera stopped after a scan or never started
+      startCamera().catch(() => {});
     }
 
     setShowManualInput(!showManualInput);
@@ -159,31 +176,18 @@ const ScannerScreen = ({
   const cameraFailed = hasPermission === false || Boolean(error);
 
   return (
-    <div className="min-h-screen bg-black relative">
+    <div className="relative h-full min-h-[480px] bg-black text-white">
       {/* Scanner container - html5-qrcode renders here. Must stay mounted in
           every state so init() can find it; overlays render above it. */}
-      <div
-        id="barcode-scanner-container"
-        className="absolute inset-0 w-full h-full"
-        style={{ minHeight: '100vh' }}
-      />
+      <div id="barcode-scanner-container" className="absolute inset-0 h-full w-full" />
 
-      {/* Close button */}
       <button
+        type="button"
         onClick={handleClose}
-        className="absolute top-8 left-8 text-white bg-white bg-opacity-20 rounded-full p-3 backdrop-blur-sm z-20"
+        className="absolute left-4 top-4 z-20 flex h-12 w-12 items-center justify-center rounded-full bg-black/60"
         aria-label="Close scanner"
       >
         <X size={24} aria-hidden="true" />
-      </button>
-
-      {/* Manual input toggle button */}
-      <button
-        onClick={toggleManualInput}
-        className="absolute top-8 right-8 text-white bg-white bg-opacity-20 rounded-full p-3 backdrop-blur-sm z-20"
-        aria-label={showManualInput ? 'Use camera scanner' : 'Enter barcode manually'}
-      >
-        {showManualInput ? <Camera size={24} aria-hidden="true" /> : <Keyboard size={24} aria-hidden="true" />}
       </button>
 
       {/* Screen reader announcements for scanner state */}
@@ -192,152 +196,87 @@ const ScannerScreen = ({
           ? 'Initializing camera'
           : scanError
             ? `Scan failed: ${scanError}`
-            : cameraFailed
-              ? `Camera unavailable: ${error}`
-              : isScanning
-                ? 'Processing barcode'
-                : showManualInput
-                  ? 'Manual barcode entry'
+            : showManualInput
+              ? 'Manual barcode entry'
+              : cameraFailed
+                ? `Camera unavailable: ${error}`
+                : isScanning
+                  ? 'Processing barcode'
                   : 'Camera ready. Position a barcode within the frame.'}
       </div>
 
-      {/* Loading state */}
       {isLoading ? (
-        <div className="absolute inset-0 flex items-center justify-center z-10 bg-black">
-          <div className="text-center">
-            <Loader size={48} className="text-white animate-spin motion-reduce:animate-none mx-auto mb-4" aria-hidden="true" />
-            <p className="text-white text-lg">Initializing camera...</p>
-          </div>
+        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-4 bg-black">
+          <Loader size={40} className="animate-spin" aria-hidden="true" />
+          <p className="text-lg">Initializing camera…</p>
         </div>
       ) : scanError ? (
         /* Scan lookup failed (e.g. product not found) - camera has stopped */
-        <div className="absolute inset-0 flex items-center justify-center px-8 z-10 bg-black bg-opacity-80">
-          <div className="bg-white bg-opacity-10 rounded-3xl p-8 backdrop-blur-sm max-w-sm text-center" role="alert">
-            <AlertCircle size={48} className="text-yellow-400 mx-auto mb-4" aria-hidden="true" />
-            <h3 className="text-white text-xl font-semibold mb-2">Scan Failed</h3>
-            <p className="text-white text-opacity-90 mb-6">{scanError}</p>
-            <div className="space-y-3">
-              <button
-                onClick={handleScanAgain}
-                className="w-full bg-white text-black px-6 py-3 rounded-full font-semibold"
-              >
-                Scan Again
-              </button>
-              <button
-                onClick={() => {
-                  if (onClearScanError) onClearScanError();
-                  setShowManualInput(true);
-                }}
-                className="w-full bg-transparent border-2 border-white text-white px-6 py-3 rounded-full font-semibold"
-              >
-                Enter Barcode Manually
-              </button>
-            </div>
-          </div>
+        <Message title="Scan Failed" text={scanError}>
+          <button type="button" onClick={handleScanAgain} className={LIGHT_BUTTON}>Scan Again</button>
+          <button
+            type="button"
+            onClick={() => {
+              if (onClearScanError) onClearScanError();
+              setShowManualInput(true);
+            }}
+            className={OUTLINE_BUTTON}
+          >
+            Type the barcode
+          </button>
+        </Message>
+      ) : showManualInput ? (
+        <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/90 px-6">
+          <form onSubmit={handleManualSubmit} className="w-full max-w-sm">
+            <label htmlFor="manual-barcode-input" className="text-2xl font-bold">Type the barcode</label>
+            <p className="mt-1 text-white/80">It&rsquo;s the number under the black lines.</p>
+            <input
+              id="manual-barcode-input"
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
+              value={manualBarcode}
+              onChange={(e) => setManualBarcode(e.target.value)}
+              placeholder="8 to 14 digits"
+              className="mt-5 h-14 w-full rounded-xl border border-white/40 bg-white/10 px-4 text-xl tabular-nums text-white placeholder:text-white/60 focus:border-white focus:outline-none"
+              autoFocus
+            />
+            <button type="submit" disabled={!manualBarcode.trim() || isScanning} className={`${LIGHT_BUTTON} mt-4`}>
+              {isScanning ? 'Looking it up…' : 'Look up'}
+            </button>
+            <button type="button" onClick={toggleManualInput} className={`${OUTLINE_BUTTON} mt-3`}>
+              Use the camera
+            </button>
+          </form>
         </div>
       ) : cameraFailed ? (
-        /* Camera error state */
-        <div className="absolute inset-0 flex items-center justify-center px-8 z-10 bg-black">
-          <div className="bg-white bg-opacity-10 rounded-3xl p-8 backdrop-blur-sm max-w-sm text-center" role="alert">
-            <AlertCircle size={48} className="text-yellow-400 mx-auto mb-4" aria-hidden="true" />
-            <h3 className="text-white text-xl font-semibold mb-2">Camera Access Required</h3>
-            <p className="text-white text-opacity-90 mb-6">
-              {error || 'Please allow camera access to scan product barcodes.'}
-            </p>
-            <div className="space-y-3">
-              <button
-                onClick={() => startCamera().catch(() => {})}
-                className="w-full bg-white text-black px-6 py-3 rounded-full font-semibold"
-              >
-                Try Again
-              </button>
-              <button
-                onClick={() => setShowManualInput(true)}
-                className="w-full bg-transparent border-2 border-white text-white px-6 py-3 rounded-full font-semibold"
-              >
-                Enter Barcode Manually
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : showManualInput ? (
-        /* Manual input mode */
-        <div className="absolute inset-0 flex items-center justify-center px-8 z-10 bg-black bg-opacity-80">
-          <div className="bg-white bg-opacity-10 rounded-3xl p-8 backdrop-blur-sm max-w-sm w-full">
-            <h3 className="text-white text-xl font-semibold mb-4 text-center" id="manual-barcode-heading">Enter Barcode</h3>
-            <form onSubmit={handleManualSubmit}>
-              <label htmlFor="manual-barcode-input" className="sr-only">
-                Barcode number
-              </label>
-              <input
-                id="manual-barcode-input"
-                type="text"
-                inputMode="numeric"
-                autoComplete="off"
-                value={manualBarcode}
-                onChange={(e) => setManualBarcode(e.target.value)}
-                placeholder="Enter barcode number"
-                className="w-full px-4 py-3 rounded-xl bg-white bg-opacity-20 text-white placeholder-white placeholder-opacity-60 border border-white border-opacity-30 focus:outline-none focus:border-opacity-60 mb-4"
-                autoFocus
-              />
-              <button
-                type="submit"
-                disabled={!manualBarcode.trim()}
-                className="w-full bg-white text-black px-6 py-3 rounded-full font-semibold disabled:opacity-50"
-              >
-                Search Product
-              </button>
-            </form>
-            <p className="text-white text-center text-sm mt-4 opacity-75">
-              Find the barcode number under the barcode lines on the product
-            </p>
-          </div>
-        </div>
+        <Message title="Tulip can’t use the camera" text={error || 'Allow camera access to scan a barcode.'}>
+          <button type="button" onClick={() => startCamera().catch(() => {})} className={LIGHT_BUTTON}>Try Again</button>
+          <button type="button" onClick={() => setShowManualInput(true)} className={OUTLINE_BUTTON}>Type the barcode</button>
+        </Message>
       ) : (
-        /* Scanner view overlays */
         <>
-          {/* Scanning overlay */}
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
-            <div className="relative">
-              {/* Scanning frame */}
-              <div className="w-64 h-64 relative">
-                {/* Corner markers */}
-                <div className="absolute top-0 left-0 w-8 h-8 border-t-4 border-l-4 border-green-400 rounded-tl-lg"></div>
-                <div className="absolute top-0 right-0 w-8 h-8 border-t-4 border-r-4 border-green-400 rounded-tr-lg"></div>
-                <div className="absolute bottom-0 left-0 w-8 h-8 border-b-4 border-l-4 border-green-400 rounded-bl-lg"></div>
-                <div className="absolute bottom-0 right-0 w-8 h-8 border-b-4 border-r-4 border-green-400 rounded-br-lg"></div>
-
-                {/* Center icon when processing */}
-                {isScanning && (
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <Loader size={48} className="text-white animate-spin motion-reduce:animate-none" aria-hidden="true" />
-                  </div>
-                )}
-              </div>
-
-              {/* Instructions */}
-              <p className="text-white text-center mt-6 text-lg">
-                Position barcode within frame
-              </p>
+          {/* Same size and place as the area html5-qrcode reads (scannerConfig) */}
+          <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
+            <div className="relative h-[250px] w-[250px]">
+              {['left-0 top-0 rounded-tl-2xl border-l-4 border-t-4', 'right-0 top-0 rounded-tr-2xl border-r-4 border-t-4', 'bottom-0 left-0 rounded-bl-2xl border-b-4 border-l-4', 'bottom-0 right-0 rounded-br-2xl border-b-4 border-r-4'].map((corner) => (
+                <span key={corner} className={`absolute h-12 w-12 border-petal ${corner}`} />
+              ))}
+              {isScanning && (
+                <span className="absolute inset-0 flex items-center justify-center">
+                  <Loader size={48} className="animate-spin" aria-hidden="true" />
+                </span>
+              )}
             </div>
           </div>
 
-          {/* Bottom overlay */}
-          <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black to-transparent p-8 pointer-events-auto z-10">
-            <button
-              onClick={toggleManualInput}
-              className="w-full bg-white bg-opacity-20 text-white px-8 py-4 rounded-full font-semibold backdrop-blur-sm"
-            >
-              Enter Barcode Manually
+          <div className="absolute inset-x-0 bottom-0 z-10 bg-black/70 px-6 pb-6 pt-5 text-center">
+            <p className="text-lg font-semibold">Position barcode within frame</p>
+            <p className="text-sm text-white/80">Hold steady in good light.</p>
+            <button type="button" onClick={toggleManualInput} className={`${OUTLINE_BUTTON} mx-auto mt-4 max-w-sm`}>
+              Type the barcode
             </button>
-
-            <p className="text-white text-center text-sm mt-4 opacity-75">
-              Make sure the barcode is clearly visible and well-lit
-            </p>
           </div>
-
-          {/* Top gradient */}
-          <div className="absolute top-0 left-0 right-0 h-32 bg-gradient-to-b from-black to-transparent pointer-events-none z-10"></div>
         </>
       )}
 
@@ -347,9 +286,6 @@ const ScannerScreen = ({
           object-fit: cover !important;
           width: 100% !important;
           height: 100% !important;
-        }
-        #barcode-scanner-container {
-          position: relative;
         }
         /* Hide the default UI elements from html5-qrcode */
         #barcode-scanner-container > div:last-child {

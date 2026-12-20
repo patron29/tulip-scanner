@@ -3,11 +3,28 @@
 ## [Unreleased]
 
 ### Changed
+- New look for every screen, with colours taken from the app icon and one
+  typeface served by the app itself. Light and dark share one list of colours
+  in `src/index.css`.
+- A tab bar (Home, Saved, Scan, Plans, Account) replaces the menu behind the
+  avatar, and saved products have a screen of their own with a search box.
+- Messages and questions appear inside the app instead of in browser pop-ups.
+- The app opens without a two-second splash screen.
+- Plans no longer show an invented payment card or yearly prices, and paid
+  plans say "Not on sale yet", because the API refuses them.
+- Settings keep only the switches that do something. Google and Apple sign-in
+  show only when they are set up.
+- Shop icons are drawn by the app; it no longer asks another site for logos.
 - AI coding assistants now share one set of instructions: `SKILLS.md`, with the
   rules in `.skills/` and a check that keeps them consistent. It replaces two
   older copies and the `.muse/` folder.
 
 ### Fixed
+- The barcode can be typed when the camera does not start; the button did
+  nothing before.
+- The Saved button on a product removes it again, with Undo.
+- Signed out, the scan button offers an account instead of being disabled.
+- The sample price history no longer changes each time the screen redraws.
 - The Tulip logo shows again: the page asked for an image file that does not
   exist.
 

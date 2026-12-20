@@ -10,6 +10,15 @@
 // VITE_APPLE_CLIENT_ID). When unset, callers get a clear "not configured"
 // error instead of a fake flow.
 
+// Whether a provider has its client id, so the sign-in screen can leave out a
+// button that could only fail.
+export const providerAvailable = (provider) =>
+  Boolean(
+    provider === "google"
+      ? import.meta.env.VITE_GOOGLE_CLIENT_ID
+      : import.meta.env.VITE_APPLE_CLIENT_ID
+  );
+
 function loadScript(src, id) {
   return new Promise((resolve, reject) => {
     if (document.getElementById(id)) return resolve();

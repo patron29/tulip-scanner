@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { ExternalLink, Loader, ShoppingCart, RefreshCw } from 'lucide-react';
+import { ExternalLink, Loader } from 'lucide-react';
 import { getOnlinePrices } from '../services/productService';
 import { safeUrl } from '../utils/sanitize';
 import RetailerLogo from './icons/RetailerLogo';
 
-const RetailerLinks = ({ barcode, productName, productBrand }) => {
+const RetailerLinks = ({ barcode }) => {
   const [priceData, setPriceData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -31,135 +31,89 @@ const RetailerLinks = ({ barcode, productName, productBrand }) => {
 
   if (loading) {
     return (
-      <div className="mt-6 bg-white rounded-2xl shadow-lg p-6">
-        <div className="flex items-center justify-center py-8">
-          <Loader className="animate-spin text-purple-600" size={32} />
-          <span className="ml-3 text-gray-600">Finding shops...</span>
-        </div>
-      </div>
+      <p role="status" className="flex items-center gap-3 py-4 text-muted">
+        <Loader className="animate-spin" size={22} aria-hidden="true" />
+        Finding shops…
+      </p>
     );
   }
 
   if (error) {
     return (
-      <div className="mt-6 bg-white rounded-2xl shadow-lg p-6">
-        <div className="text-center py-4">
-          <p role="alert" className="text-red-700 mb-3">{error}</p>
-          <button
-            onClick={fetchPrices}
-            className="text-purple-600 hover:text-purple-700 flex items-center gap-2 mx-auto"
-          >
-            <RefreshCw size={16} />
-            Try Again
-          </button>
-        </div>
-      </div>
+      <section>
+        <h2 className="heading">Where to buy</h2>
+        <p role="alert" className="mt-2 text-danger">{error}</p>
+        <button type="button" onClick={fetchPrices} className="btn-quiet mt-3">Try again</button>
+      </section>
     );
   }
 
   if (!priceData) return null;
 
   const { onlinePrices, priceStats, retailerLinks } = priceData;
+  const hasPrices = onlinePrices?.length > 0;
 
   return (
-    <div className="mt-6 bg-white rounded-2xl shadow-lg p-6">
-      <h4 className="font-semibold text-lg mb-4 flex items-center justify-between">
-        <span className="flex items-center gap-2">
-          <ShoppingCart size={20} className="text-purple-600" />
-          Shop Online
-        </span>
-        <button
-          onClick={fetchPrices}
-          className="text-sm text-purple-600 hover:text-purple-700 flex items-center gap-1"
-        >
-          <RefreshCw size={14} />
-          Refresh
-        </button>
-      </h4>
+    <section>
+      <h2 className="heading">Where to buy</h2>
 
-      {/* Price Stats */}
       {priceStats && (
-        <div className="grid grid-cols-3 gap-3 mb-6">
-          <div className="bg-green-50 rounded-lg p-3 text-center">
-            <p className="text-xs text-gray-600">Lowest</p>
-            <p className="text-lg font-bold text-green-600">${priceStats.lowest}</p>
-          </div>
-          <div className="bg-blue-50 rounded-lg p-3 text-center">
-            <p className="text-xs text-gray-600">Average</p>
-            <p className="text-lg font-bold text-blue-600">${priceStats.average}</p>
-          </div>
-          <div className="bg-orange-50 rounded-lg p-3 text-center">
-            <p className="text-xs text-gray-600">Highest</p>
-            <p className="text-lg font-bold text-orange-600">${priceStats.highest}</p>
-          </div>
-        </div>
+        <p className="mt-1">
+          From <strong className="font-bold tabular-nums">${priceStats.lowest}</strong> to{' '}
+          <strong className="font-bold tabular-nums">${priceStats.highest}</strong>, average{' '}
+          <span className="tabular-nums">${priceStats.average}</span>
+        </p>
       )}
 
-      {/* Online Prices from API */}
-      {onlinePrices && onlinePrices.length > 0 && (
-        <div className="mb-6">
-          <h5 className="text-sm font-medium text-gray-700 mb-3">Available Prices</h5>
-          <div className="space-y-2">
-            {onlinePrices.slice(0, 5).map((price, idx) => (
-              <div
-                key={idx}
-                className="flex items-center justify-between p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors"
-              >
-                <div>
-                  <p className="font-medium text-gray-800">{price.retailer}</p>
-                  <p className="text-xs text-gray-500">{price.condition} • {price.availability}</p>
-                </div>
-                <div className="flex items-center gap-3">
-                  <span className="text-lg font-bold text-gray-800">
-                    ${price.price.toFixed(2)}
-                  </span>
-                  {safeUrl(price.link) && (
-                    <a
-                      href={safeUrl(price.link)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-purple-600 hover:text-purple-700"
-                      aria-label={`Open ${price.retailer || 'retailer'} page in new tab`}
-                    >
-                      <ExternalLink size={18} aria-hidden="true" />
-                    </a>
-                  )}
-                </div>
+      {hasPrices && (
+        <ul className="panel mt-3 divide-y divide-line">
+          {onlinePrices.slice(0, 5).map((price, idx) => (
+            <li key={idx} className="flex min-h-[64px] items-center gap-3 px-4 py-2">
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-semibold">{price.retailer}</p>
+                <p className="text-sm text-muted">{[price.condition, price.availability].filter(Boolean).join(', ')}</p>
               </div>
-            ))}
-          </div>
-        </div>
+              <span className="text-lg font-bold tabular-nums">${price.price.toFixed(2)}</span>
+              {safeUrl(price.link) && (
+                <a
+                  href={safeUrl(price.link)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="icon-btn"
+                  aria-label={`Open ${price.retailer || 'shop'} page in new tab`}
+                >
+                  <ExternalLink size={18} aria-hidden="true" />
+                </a>
+              )}
+            </li>
+          ))}
+        </ul>
       )}
 
-      {/* Retailer Search Links */}
-      <div>
-        <h5 className="text-sm font-medium text-gray-700 mb-3">
-          {onlinePrices?.length > 0 ? 'Search More Retailers' : 'Search Online Retailers'}
-        </h5>
-        <div className="grid grid-cols-2 gap-3">
-          {retailerLinks?.filter((retailer) => safeUrl(retailer.searchUrl)).map((retailer, idx) => (
+      <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {retailerLinks?.filter((retailer) => safeUrl(retailer.searchUrl)).map((retailer) => (
+          <li key={retailer.name}>
             <a
-              key={idx}
               href={safeUrl(retailer.searchUrl)}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-2 p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors border border-gray-200"
-              style={{ borderLeftColor: retailer.color, borderLeftWidth: '4px' }}
+              className="panel flex min-h-[52px] items-center gap-2.5 px-3 font-semibold transition-colors hover:bg-sunken"
             >
-              <RetailerLogo retailer={retailer} size={24} />
-              <span className="font-medium text-gray-700 flex-1">{retailer.name}</span>
-              <ExternalLink size={16} className="text-gray-400" />
+              <RetailerLogo retailer={retailer} size={20} className="flex-shrink-0 text-leaf-ink" />
+              <span className="min-w-0 flex-1 truncate">{retailer.name}</span>
+              <ExternalLink size={15} className="flex-shrink-0 text-muted" aria-hidden="true" />
+              <span className="sr-only">(opens in a new tab)</span>
             </a>
-          ))}
-        </div>
-      </div>
+          </li>
+        ))}
+      </ul>
 
-      <p className="text-xs text-gray-400 mt-4 text-center">
-        {onlinePrices?.length > 0
-          ? 'Prices are from online sources and may vary. Click to verify on retailer site.'
-          : "These links search each shop's own website."}
+      <p className="mt-3 text-sm text-muted">
+        {hasPrices
+          ? 'Prices come from online sources and can change. Check them on the shop’s site.'
+          : 'Each link searches the shop’s own website.'}
       </p>
-    </div>
+    </section>
   );
 };
 
