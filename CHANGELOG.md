@@ -26,6 +26,9 @@
   older copies and the `.muse/` folder.
 
 ### Fixed
+- Damaged data in the browser no longer stops the app: an unreadable entry in the
+  saved products crashed the home screen, and a damaged scan counter blocked every
+  scan.
 - The camera reads shop barcodes only. A QR code on a package could be taken for
   a product number and show the wrong product.
 - With no scans left, the scanner says so and offers to try again, instead of

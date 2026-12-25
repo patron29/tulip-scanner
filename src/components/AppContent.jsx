@@ -44,6 +44,12 @@ const SCREEN_TITLES = {
   subscription: 'Plans',
 };
 
+// Entries that are no product, left by an older version, would break every list
+const readSavedProducts = () => {
+  const parsed = JSON.parse(localStorage.getItem('tulip_saved_products') || '[]');
+  return Array.isArray(parsed) ? parsed.filter((product) => product?.barcode) : [];
+};
+
 const AppContent = ({ onShowLogin, currentScreen, setCurrentScreen, showUpgrade, setShowUpgrade }) => {
   const { user, decrementScans, syncScans, upgradeTier } = useAuth();
   
@@ -55,9 +61,7 @@ const AppContent = ({ onShowLogin, currentScreen, setCurrentScreen, showUpgrade,
   // on every change (including back to empty) without racing an async load.
   const [savedProducts, setSavedProducts] = useState(() => {
     try {
-      const saved = localStorage.getItem('tulip_saved_products');
-      const parsed = saved ? JSON.parse(saved) : [];
-      return Array.isArray(parsed) ? parsed : [];
+      return readSavedProducts();
     } catch (err) {
       logger.error('Failed to load saved products:', err);
       return [];
@@ -193,9 +197,8 @@ const AppContent = ({ onShowLogin, currentScreen, setCurrentScreen, showUpgrade,
 
       // Reload saved products
       try {
-        const saved = localStorage.getItem('tulip_saved_products');
-        if (saved && isMounted.current) {
-          setSavedProducts(JSON.parse(saved));
+        if (localStorage.getItem('tulip_saved_products') && isMounted.current) {
+          setSavedProducts(readSavedProducts());
         }
       } catch (storageErr) {
         logger.warn('Error reading saved products:', storageErr);
