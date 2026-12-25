@@ -92,6 +92,17 @@ describe('saved products', () => {
   });
 });
 
+test('with no scans left, the scanner says so instead of showing a stopped camera', async () => {
+  auth.user = { id: '1', name: 'Sam', email: 'sam@example.com', tier: 'free', scansRemaining: 0, scansThisMonth: 5 };
+  render(<Shell />);
+  fireEvent.click(tab('Scan'));
+  fireEvent.click(await screen.findByRole('button', { name: 'Type the barcode' }));
+  fireEvent.change(screen.getByLabelText('Type the barcode'), { target: { value: JAM.barcode } });
+  fireEvent.click(screen.getByRole('button', { name: 'Look up' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('You have no scans left this month.');
+  expect(screen.getByRole('button', { name: 'Scan Again' })).toBeInTheDocument();
+});
+
 test('a barcode can be typed when the camera does not start', async () => {
   const onBarcodeDetected = vi.fn();
   render(<ScannerScreen setCurrentScreen={vi.fn()} isScanning={false} onBarcodeDetected={onBarcodeDetected} />);
