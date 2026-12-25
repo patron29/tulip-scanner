@@ -1,7 +1,7 @@
 // Authentication Service - Connects to Backend API
 import { config } from '../utils/config';
 import { logger } from '../utils/logger';
-import { sanitizeEmail, normalizeDisplayText } from '../utils/sanitize';
+import { normalizeDisplayText } from '../utils/sanitize';
 import { ValidationRules } from '../utils/validation';
 
 const API_BASE_URL = config.apiUrl;
@@ -70,6 +70,10 @@ const validateUserData = (user) => {
     validatedUser.scansRemaining = validatedUser.tier === 'premium' ? 'unlimited' : 5;
   }
 
+  // The API does not send a date. Without one, the stored count of scans would
+  // never start again in a new month.
+  validatedUser.lastResetDate ??= new Date().toISOString();
+
   // Ensure all required fields exist
   if (!validatedUser.id && !validatedUser._id) {
     logger.error('User missing ID field');
@@ -88,12 +92,11 @@ const validateUserData = (user) => {
 export const authService = {
   // Register new user (alias for 'signup')
   register: async (email, password, name) => {
-    // Sanitize inputs
-    const sanitizedEmail = sanitizeEmail(email);
     const sanitizedName = normalizeDisplayText(name, 100);
 
-    // Validate email
-    const emailValidation = ValidationRules.validateEmail(sanitizedEmail);
+    // Validate email. Never remove characters from it: that makes it someone
+    // else's address.
+    const emailValidation = ValidationRules.validateEmail(email?.trim());
     if (!emailValidation.isValid) {
       throw new Error(emailValidation.errors[0]);
     }
@@ -151,11 +154,9 @@ export const authService = {
 
   // Login user
   login: async (email, password) => {
-    // Sanitize inputs
-    const sanitizedEmail = sanitizeEmail(email);
-
-    // Validate email
-    const emailValidation = ValidationRules.validateEmail(sanitizedEmail);
+    // Validate email. Never remove characters from it: that makes it someone
+    // else's address.
+    const emailValidation = ValidationRules.validateEmail(email?.trim());
     if (!emailValidation.isValid) {
       throw new Error(emailValidation.errors[0]);
     }

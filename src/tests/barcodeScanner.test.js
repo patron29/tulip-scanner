@@ -5,7 +5,8 @@ const mockInstances = [];
 
 vi.mock('html5-qrcode', () => {
   class MockHtml5Qrcode {
-    constructor(elementId) {
+    constructor(elementId, settings) {
+      this.settings = settings;
       if (!document.getElementById(elementId)) {
         throw new Error(`HTML Element with id=${elementId} not found`);
       }
@@ -51,6 +52,12 @@ describe('barcodeScanner lifecycle', () => {
   test('init throws a clear error when the container is missing', async () => {
     document.body.innerHTML = '';
     await expect(barcodeScanner.init('barcode-scanner-container')).rejects.toThrow(/not in the DOM/);
+  });
+
+  test('reads shop barcodes only, so a QR code never becomes a product number', async () => {
+    await barcodeScanner.init('barcode-scanner-container');
+    // html5-qrcode: 8 ITF, 9 EAN-13, 10 EAN-8, 14 UPC-A, 15 UPC-E
+    expect(mockInstances.at(-1).settings.formatsToSupport).toEqual([8, 9, 10, 14, 15]);
   });
 
   test('starts scanning when the container exists', async () => {

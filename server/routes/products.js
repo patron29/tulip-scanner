@@ -14,6 +14,12 @@ router.get('/scan/:barcode', auth, async (req, res) => {
     const { barcode } = req.params;
     const user = req.user;
 
+    // Same rule as validateBarcode in the web app. The value becomes part of an
+    // address below and is stored, so nothing but digits gets through.
+    if (!/^\d{8,20}$/.test(barcode)) {
+      return res.status(400).json({ success: false, message: 'A barcode has 8 to 20 digits.' });
+    }
+
     // Start the new month's quota if needed, then check it
     await user.resetMonthlyScans();
     if (!user.canScan()) {
@@ -67,7 +73,10 @@ async function fetchFromExternalAPI(barcode) {
   try {
     // Option 1: Open Food Facts API (free, no key needed)
     const response = await fetch(
-      `https://world.openfoodfacts.org/api/v0/product/${barcode}.json`
+      // product_type=all also finds beauty, pet and other products, as the web
+      // app does without an account (src/services/openFacts.js).
+      `https://world.openfoodfacts.org/api/v2/product/${barcode}.json?product_type=all`,
+      { signal: AbortSignal.timeout(12000) }
     );
     
     if (response.ok) {

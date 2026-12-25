@@ -221,6 +221,8 @@ const AppContent = ({ onShowLogin, currentScreen, setCurrentScreen, showUpgrade,
     
     // Plans count scans per account. Without one there is nothing to count.
     if (user && getRemainingScans(user) === 0) {
+      // The camera stops after each barcode; the message brings its retry button.
+      setError('You have no scans left this month.');
       setShowUpgrade(true);
       return false;
     }

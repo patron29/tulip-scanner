@@ -2,7 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const dotenv = require('dotenv');
 const mongoose = require('mongoose');
-const connectDB = require('./config/db');
+const { connectDB, requireDatabase } = require('./config/db');
 const { checkEnv, allowedOrigins } = require('./config/env');
 
 // Load environment variables
@@ -31,6 +31,7 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // Routes
+app.use(['/api/auth', '/api/scans', '/api/products'], requireDatabase);
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/scans', require('./routes/scans'));
 app.use('/api/products', require('./routes/products'));

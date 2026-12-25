@@ -54,7 +54,11 @@ class BarcodeScanner {
     }
 
     try {
-      this.scanner = new Html5Qrcode(this.containerId);
+      // The formats only count here; start() ignores them.
+      this.scanner = new Html5Qrcode(this.containerId, {
+        formatsToSupport: scannerConfig.supportedFormats,
+        verbose: false
+      });
       logger.log('Scanner initialized');
       return true;
     } catch (error) {
@@ -172,8 +176,7 @@ class BarcodeScanner {
           width: scannerConfig.qrboxWidth,
           height: scannerConfig.qrboxHeight
         },
-        aspectRatio: scannerConfig.aspectRatio,
-        formatsToSupport: scannerConfig.supportedFormats
+        aspectRatio: scannerConfig.aspectRatio
       },
       onBarcodeDetected,
       onError

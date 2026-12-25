@@ -57,6 +57,38 @@ describe('GET /api/products/scan/:barcode', () => {
     expect(res.body.data).toMatchObject({ scansRemaining: 4, scansThisMonth: 1 });
   });
 
+  describe('a product that is not in the database', () => {
+    afterEach(() => jest.restoreAllMocks());
+
+    test('is looked up among all kinds of products, with a time limit', async () => {
+      const fetch = jest.spyOn(globalThis, 'fetch').mockResolvedValue({
+        ok: true,
+        json: async () => ({ status: 1, product: { product_name: 'Hand Cream', brands: 'Soft' } }),
+      });
+      const res = await get('products/scan/4005808226740');
+      expect(res.statusCode).toBe(200);
+      expect(res.body.data.product.name).toBe('Hand Cream');
+
+      const [url, options] = fetch.mock.calls[0];
+      expect(new URL(url).searchParams.get('product_type')).toBe('all');
+      expect(options.signal).toBeInstanceOf(AbortSignal);
+    });
+
+    test.each(['1234567', '1'.repeat(21), '12345678%2F..%2F87654321', '12345678%3Fa=1'])(
+      'refuses %s without asking anyone or storing it',
+      async (value) => {
+        const fetch = jest.spyOn(globalThis, 'fetch').mockResolvedValue({
+          ok: true,
+          json: async () => ({ status: 1, product: { product_name: 'Wrong' } }),
+        });
+        expect((await get(`products/scan/${value}`)).statusCode).toBe(400);
+        expect(fetch).not.toHaveBeenCalled();
+        expect(await Product.countDocuments()).toBe(1);
+        expect((await User.findById(user._id)).scansThisMonth).toBe(0);
+      }
+    );
+  });
+
   test('premium has no limit', async () => {
     await User.updateOne({ _id: user._id }, { tier: 'premium', scansThisMonth: 500 });
     expect((await scan()).body.data.scansRemaining).toBe('unlimited');

@@ -26,6 +26,17 @@
   older copies and the `.muse/` folder.
 
 ### Fixed
+- The camera reads shop barcodes only. A QR code on a package could be taken for
+  a product number and show the wrong product.
+- With no scans left, the scanner says so and offers to try again, instead of
+  showing a camera that has stopped.
+- Scans start again in a new month for people who signed in with none left.
+- Signing in or up never changes the email address that was typed. An address
+  that is not allowed gets a message.
+- With an account, beauty, pet and other products are found too, as they
+  already were without one.
+- When the database is away, the API says so at once and connects again with the
+  next request.
 - The API stored 0 calories for every product, because it read a field that
   does not exist.
 - The barcode can be typed when the camera does not start; the button did
@@ -35,6 +46,11 @@
 - The sample price history no longer changes each time the screen redraws.
 - The Tulip logo shows again: the page asked for an image file that does not
   exist.
+
+### Security
+- `npm audit` reports nothing. The updates are to test and build tools only;
+  the app and the API had no open advisories.
+- The API looks up barcodes of 8 to 20 digits and nothing else.
 
 ## [2.1.0] - 2026-07-08
 
