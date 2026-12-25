@@ -26,10 +26,10 @@ jobs:
         run: npm run lint
 
       - name: Test the web app
-        run: npm run test:run
+        run: npm run test:coverage
 
       - name: Test the API
-        run: npm run test:api
+        run: npm run test:api:coverage
 
       - name: Build
         run: npm run build

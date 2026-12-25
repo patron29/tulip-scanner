@@ -7,6 +7,8 @@
   from Open Food Facts and its sister sites, which also credit the source.
 - Products show allergens, Nutri-Score and nutrition where they are known.
 - Without an account, up to 10 products can be saved in the browser.
+- Tests for every screen, component, service and API route. CI measures coverage
+  over all source files and fails when it drops below the set floors.
 
 ### Changed
 - New look for every screen, with colours taken from the app icon and one
@@ -26,6 +28,9 @@
   older copies and the `.muse/` folder.
 
 ### Fixed
+- Damaged data in the browser no longer stops the app: an unreadable entry in the
+  saved products crashed the home screen, and a damaged scan counter blocked every
+  scan.
 - The camera reads shop barcodes only. A QR code on a package could be taken for
   a product number and show the wrong product.
 - With no scans left, the scanner says so and offers to try again, instead of

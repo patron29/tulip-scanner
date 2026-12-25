@@ -259,6 +259,10 @@ export const ValidationRules = {
           localStorage.removeItem(key);
         }
       }
+      // Valid JSON of another shape, such as null, would stop every scan
+      if (!Array.isArray(data?.attempts)) {
+        data = { attempts: [], blocked: false };
+      }
       
       // Remove old attempts outside the window
       data.attempts = data.attempts.filter(timestamp => now - timestamp < windowMs);

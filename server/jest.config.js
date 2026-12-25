@@ -11,4 +11,9 @@ module.exports = {
   globalSetup: "<rootDir>/server/tests/startDatabase.js",
   globalTeardown: "<rootDir>/server/tests/stopDatabase.js",
   setupFilesAfterEnv: ["<rootDir>/server/tests/setup.js"],
+  // Every source file counts, also one that no test imports.
+  collectCoverageFrom: ["server/**/*.js", "api/**/*.js", "!server/**/*.test.js", "!server/tests/**", "!server/jest.config.js"],
+  // Just below what the tests reach, so coverage cannot slip unseen.
+  coverageThreshold: { global: { statements: 98, branches: 95, functions: 97, lines: 98 } },
+  coverageDirectory: "<rootDir>/coverage/server",
 };
