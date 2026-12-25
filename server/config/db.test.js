@@ -29,7 +29,9 @@ describe('when the database is not there', () => {
     expect(res.statusCode).toBe(503);
     expect(res.body).toEqual({ success: false, message: expect.stringMatching(/not available/) });
     expect(connect).not.toHaveBeenCalled();
-    expect((await request(app).get('/api/health')).statusCode).toBe(200);
+    const health = await request(app).get('/api/health');
+    expect(health.statusCode).toBe(200);
+    expect(health.body.database).toBe('disconnected');
   });
 
   test('tries to connect again after a failed attempt', async () => {
@@ -40,5 +42,32 @@ describe('when the database is not there', () => {
     expect((await me()).statusCode).toBe(503);
     expect((await me()).statusCode).toBe(401); // connected, so now it asks for a token
     expect(connect).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('a computer that cannot reach its database', () => {
+  const saved = { uri: process.env.MONGODB_URI, vercel: process.env.VERCEL };
+  afterEach(() => {
+    jest.restoreAllMocks();
+    process.env.MONGODB_URI = saved.uri;
+    if (saved.vercel !== undefined) process.env.VERCEL = saved.vercel;
+  });
+
+  test('stops the server, and visitors at the same time share one attempt', async () => {
+    delete process.env.VERCEL;
+    process.env.MONGODB_URI = 'mongodb://database.invalid/x';
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    const exit = jest.spyOn(process, 'exit').mockImplementation(() => {});
+    const connect = jest.spyOn(mongoose, 'connect').mockRejectedValue(new Error('unreachable'));
+
+    let connectDB; // a fresh copy, which has not connected before
+    jest.isolateModules(() => {
+      jest.doMock('mongoose', () => mongoose);
+      ({ connectDB } = require('./db'));
+    });
+    jest.dontMock('mongoose');
+    expect(await Promise.all([connectDB(), connectDB()])).toEqual([null, null]);
+    expect(connect).toHaveBeenCalledTimes(1);
+    expect(exit).toHaveBeenCalledWith(1);
   });
 });

@@ -76,7 +76,11 @@ export default defineConfig(({ mode }) => {
       coverage: {
         provider: 'v8',
         reporter: ['text', 'html'],
+        // Every source file counts, also one that no test imports.
+        include: ['src/**/*.{js,jsx}'],
         exclude: ['src/setupTests.js', '**/*.test.{js,jsx}'],
+        // Just below what the tests reach, so coverage cannot slip unseen.
+        thresholds: { statements: 97, branches: 95, functions: 97, lines: 97 },
       },
     },
   };

@@ -34,6 +34,7 @@
     "start:api": "node server/server.js",
     "dev:api": "node --watch server/server.js",
     "test:api": "node --experimental-vm-modules node_modules/jest/bin/jest.js --config server/jest.config.js --runInBand",
+    "test:api:coverage": "npm run test:api -- --coverage",
     "setup:env": "node server/scripts/create-env.js",
     "setup:check": "node server/setup-check.js",
     "db:check": "node server/test-connection.js",

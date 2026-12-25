@@ -76,3 +76,7 @@ here so that a green run means something.
   which the MongoDB driver needs. Running `jest` directly times out.
 - **TG-22** — A change to an API answer is tested on both sides: the route,
   and the service in `src/services/` that reads it.
+- **TG-23**: `npm run test:coverage` (web app) and `npm run test:api:coverage`
+  (API) count every source file. CI runs them and fails below the floors in
+  `vite.config.js` and `server/jest.config.js`. Raise a floor when you can;
+  never lower one to get a green run (AC-12).
