@@ -11,6 +11,8 @@
   over all source files and fails when it drops below the set floors.
 
 ### Changed
+- On a wide screen the home page uses the full width: the barcode box sits beside
+  your saved products or what a scan tells you.
 - New look for every screen, with colours taken from the app icon and one
   typeface served by the app itself. Light and dark share one list of colours
   in `src/index.css`.

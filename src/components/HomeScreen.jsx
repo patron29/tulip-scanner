@@ -33,12 +33,12 @@ const HomeScreen = ({
   return (
     <div>
       <section className="relative overflow-hidden rounded-b-[2rem] bg-butter text-butter-ink md:mx-6 md:mt-6 md:rounded-[2rem]">
-        <TulipMark className="absolute -bottom-8 right-2 h-32 w-28 min-[380px]:h-44 min-[380px]:w-36 sm:right-10 sm:h-56 sm:w-44" />
-        <div className="relative mx-auto max-w-2xl px-4 pb-8 pt-4 sm:px-6 md:pt-8">
-          <h1 className="max-w-[15ch] text-4xl font-extrabold leading-[1.05] tracking-tight">
+        <TulipMark className="absolute -bottom-8 right-2 h-32 w-28 min-[380px]:h-44 min-[380px]:w-36 sm:right-10 sm:h-56 sm:w-44 lg:-bottom-10 lg:right-24 lg:h-80 lg:w-64" />
+        <div className="relative mx-auto max-w-2xl px-4 pb-8 pt-4 sm:px-6 md:pt-8 lg:max-w-5xl lg:py-12">
+          <h1 className="max-w-[15ch] text-4xl font-extrabold leading-[1.05] tracking-tight lg:text-6xl">
             Know what you&rsquo;re buying
           </h1>
-          <p className="mt-3 max-w-[24ch] text-base font-medium sm:max-w-md">
+          <p className="mt-3 max-w-[24ch] text-base font-medium sm:max-w-md lg:text-lg">
             Scan a barcode to see what&rsquo;s in it and where to buy it.
           </p>
           {outOfScans ? (
@@ -57,7 +57,8 @@ const HomeScreen = ({
         </div>
       </section>
 
-      <div className="screen space-y-8 pt-6">
+      <div className="screen grid gap-8 pt-6 lg:max-w-5xl lg:grid-cols-2 lg:gap-x-16 lg:pt-10">
+        <div className="space-y-8">
         {user && (
           <div>
             <p className="mb-2 flex items-baseline justify-between text-sm font-medium">
@@ -100,9 +101,10 @@ const HomeScreen = ({
             </div>
             {error && <p id="home-barcode-error" role="alert" className="mt-2 text-sm font-medium text-danger">{error}</p>}
         </form>
+        </div>
 
         {user || savedProducts.length > 0 ? (
-          <section>
+          <section className="lg:row-span-2">
             <div className="flex items-center justify-between">
               <h2 className="heading">Saved products</h2>
               {savedProducts.length > LATEST && (
@@ -122,7 +124,7 @@ const HomeScreen = ({
             )}
           </section>
         ) : (
-          <section>
+          <section className="lg:row-span-2">
             <h2 className="heading">What a scan tells you</h2>
             <dl className="mt-3 divide-y divide-line border-y border-line">
               {[

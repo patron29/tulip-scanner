@@ -257,7 +257,7 @@ const LoginScreen = ({ onClose, initialMode = 'login' }) => {
             hint={!isLogin && password && (
               <div className="mt-2 flex items-center gap-3 text-sm">
                 <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-sunken">
-                  <span className={`block h-full rounded-full transition-all ${strengthBar}`} />
+                  <span className={`block h-full rounded-full transition-colors ${strengthBar}`} />
                 </span>
                 <span><span className="sr-only">Password strength: </span>{strengthWord}</span>
               </div>
