@@ -2,6 +2,7 @@
 import { config } from '../utils/config';
 import logger from '../utils/logger';
 import { lookUpOpenFacts } from './openFacts';
+import { lookUpLabels } from './officialLabels';
 import { normalizeDisplayText, safeUrl } from '../utils/sanitize';
 
 const API_BASE_URL = config.apiUrl;
@@ -208,19 +209,45 @@ export const getOnlinePrices = async (barcode) => {
   }
 };
 
+// Open Food Facts and its sister sites first. For food they are enough when they
+// say what is in it. Otherwise the government label databases are asked, and win:
+// volunteers' entries for medicine are often wrong.
+const lookUpFacts = async (barcode) => {
+  let problem;
+  const open = await lookUpOpenFacts(barcode).catch((error) => {
+    problem = error;
+    return null;
+  });
+  const known = open && (open.ingredients_text || open.allergens.length || open.nutrition.length);
+  if (known && /^Open (Pet )?Food Facts$/.test(open.source.name)) return open;
+
+  const label = await lookUpLabels(barcode);
+  if (label && open?.imageUrl) return { ...label, imageUrl: open.imageUrl, photoSource: open.source };
+  if (label || open) return label || open;
+  throw problem;
+};
+
 // Alias function for backwards compatibility with existing frontend code
 // With an account the API answers and counts the scan. Without one the facts
 // come straight from the open product databases.
 export const fetchProductFromAPI = async (barcode) => {
-  if (!localStorage.getItem('token')) return lookUpOpenFacts(barcode);
+  if (!localStorage.getItem('token')) return lookUpFacts(barcode);
 
-  const [product, facts] = await Promise.all([
-    productService.getProductByBarcode(barcode),
-    lookUpOpenFacts(barcode).catch(() => null), // extra: never in the way of the scan
-  ]);
+  const extra = lookUpFacts(barcode).catch(() => null); // never in the way of the scan
+  let product;
+  try {
+    product = await productService.getProductByBarcode(barcode);
+  } catch (error) {
+    const facts = error.message === 'Product not found' ? await extra : null;
+    if (facts) return facts;
+    throw error;
+  }
+  const facts = await extra;
   if (!facts) return product;
+  if (facts.source.kind) return { ...product, ...facts, imageUrl: facts.imageUrl || product.imageUrl };
   const { allergens, traces, nutrition, nutriScore, source } = facts;
-  return { ...product, allergens, traces, nutrition, nutriScore, source };
+  const ingredients_text = product.ingredients_text || facts.ingredients_text;
+  return { ...product, ingredients_text, allergens, traces, nutrition, nutriScore, source };
 };
 
 export default productService;

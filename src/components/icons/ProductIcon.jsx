@@ -50,7 +50,7 @@ const getCategoryIcon = (category) => {
 
   // Food & Beverage
   if (cat.includes('food') || cat.includes('beverage') || cat.includes('drink') || cat.includes('grocery')) return Coffee;
-  if (cat.includes('supplement') || cat.includes('vitamin') || cat.includes('health')) return Pill;
+  if (cat.includes('supplement') || cat.includes('vitamin') || cat.includes('health') || cat.includes('medicine')) return Pill;
 
   // Beauty
   if (cat.includes('beauty') || cat.includes('cosmetic') || cat.includes('skincare')) return Sparkles;
@@ -59,7 +59,7 @@ const getCategoryIcon = (category) => {
   if (cat.includes('book') || cat.includes('media')) return Book;
   if (cat.includes('baby') || cat.includes('infant') || cat.includes('kid')) return Baby;
   if (cat.includes('pet') || cat.includes('animal')) return Dog;
-  if (cat.includes('auto') || cat.includes('car') || cat.includes('vehicle')) return Car;
+  if (cat.includes('auto') || /\bcars?\b/.test(cat) || cat.includes('vehicle')) return Car;
 
   return Package;
 };

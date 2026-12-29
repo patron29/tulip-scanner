@@ -23,6 +23,7 @@ Environment Variables**, then redeploy.
 | --- | --- | --- |
 | `MONGODB_URI` | yes | the Atlas string from step 1 |
 | `JWT_SECRET` | yes | a long random value: `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` |
+| `FDC_API_KEY` | for US packaged food | a free key from <https://fdc.nal.usda.gov/api-key-signup> |
 | `FRONTEND_URL` | only if another site calls this API | its origin; several with commas between them |
 | `GOOGLE_CLIENT_ID`, `VITE_GOOGLE_CLIENT_ID` | for Google sign-in | the same client id in both |
 | `APPLE_CLIENT_ID`, `VITE_APPLE_CLIENT_ID` | for Apple sign-in | the same service id in both |

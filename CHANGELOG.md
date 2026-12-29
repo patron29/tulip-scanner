@@ -3,6 +3,10 @@
 ## [Unreleased]
 
 ### Added
+- Ingredients for more products: over-the-counter medicine, sun care and fluoride
+  toothpaste from FDA labels, supplements from the NIH, and US packaged food from
+  the USDA once `FDC_API_KEY` is set. They are asked when Open Food Facts and its
+  sister sites do not know what is in a product, and win for anything but food.
 - Anyone can scan or type a barcode without an account. The facts come straight
   from Open Food Facts and its sister sites, which also credit the source.
 - Products show allergens, Nutri-Score and nutrition where they are known.
@@ -30,6 +34,8 @@
   older copies and the `.muse/` folder.
 
 ### Fixed
+- Care products no longer show a car, and categories no longer show names such as
+  "open-beauty-facts".
 - Damaged data in the browser no longer stops the app: an unreadable entry in the
   saved products crashed the home screen, and a damaged scan counter blocked every
   scan.

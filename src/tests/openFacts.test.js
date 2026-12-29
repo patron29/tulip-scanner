@@ -14,7 +14,7 @@ afterEach(() => {
 describe('toProduct', () => {
   test('keeps what is known, in plain English', () => {
     const p = toProduct('1', {
-      product_name: 'Nutella', brands: 'Ferrero, Nutella', categories_tags_en: ['Spreads', 'Chocolate spreads', 'fr:Pâtes'],
+      product_name: 'Nutella', brands: 'Ferrero, Nutella', categories_tags_en: ['Spreads', 'Chocolate spreads', 'fr:Pâtes', 'non-open-beauty-facts', 'Open-beauty-facts'],
       allergens_tags: ['en:milk', 'en:sesame-seeds'], traces_tags: ['en:milk', 'en:eggs'], nutriscore_grade: 'e',
       nutriments: { 'energy-kcal_100g': 539.4, fat_100g: 30.912, sugars_100g: 0, salt_100g: '', proteins_100g: -1 }, product_type: 'food',
     });
