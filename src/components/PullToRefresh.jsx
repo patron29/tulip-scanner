@@ -91,7 +91,7 @@ const PullToRefresh = ({ onRefresh, children, threshold = 80 }) => {
     <div className="relative h-full overflow-hidden">
       {/* Pull indicator */}
       <div
-        className="absolute top-0 left-0 right-0 flex justify-center items-center pointer-events-none transition-all duration-300 motion-reduce:transition-none z-20"
+        className="absolute top-0 left-0 right-0 flex justify-center items-center pointer-events-none transition-[transform,opacity] duration-300 motion-reduce:transition-none z-20"
         style={{
           transform: `translateY(${pullDistance - 50}px)`,
           opacity: pullDistance > 10 ? opacity : 0

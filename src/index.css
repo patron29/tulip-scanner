@@ -1,3 +1,4 @@
+/* Hallmark v2.0.0: butter, petal and leaf from the app icon; the tulip is the picture. */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -27,6 +28,7 @@
   --petal: 255 153 194;
   --petal-soft: 255 228 239;
   --petal-ink: 148 26 82;
+  --petal-on: 74 10 40;
   --danger: 179 38 30;
   --danger-soft: 252 232 230;
 }
@@ -48,11 +50,17 @@
   --petal: 255 153 194;
   --petal-soft: 66 32 48;
   --petal-ink: 255 184 213;
+  --petal-on: 74 10 40;
   --danger: 255 180 171;
   --danger-soft: 72 28 25;
 }
 
 @layer base {
+  html,
+  body {
+    overflow-x: clip;
+  }
+
   body {
     @apply bg-page font-sans text-ink antialiased;
   }

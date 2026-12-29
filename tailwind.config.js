@@ -17,7 +17,7 @@ export default {
         muted: color('muted'),
         leaf: { DEFAULT: color('leaf'), on: color('leaf-on'), soft: color('leaf-soft'), ink: color('leaf-ink') },
         butter: { DEFAULT: color('butter'), ink: color('butter-ink') },
-        petal: { DEFAULT: color('petal'), soft: color('petal-soft'), ink: color('petal-ink') },
+        petal: { DEFAULT: color('petal'), soft: color('petal-soft'), ink: color('petal-ink'), on: color('petal-on') },
         danger: { DEFAULT: color('danger'), soft: color('danger-soft') },
       },
       fontFamily: {

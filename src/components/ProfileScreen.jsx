@@ -31,7 +31,7 @@ const ProfileScreen = ({ user, setCurrentScreen, savedProducts }) => {
       <ScreenHeader title="Account" />
       <div className="screen space-y-6">
         <div className="flex items-center gap-4">
-          <span className="flex h-16 w-16 flex-shrink-0 items-center justify-center rounded-full bg-petal text-2xl font-extrabold text-[#4a0a28]" aria-hidden="true">
+          <span className="flex h-16 w-16 flex-shrink-0 items-center justify-center rounded-full bg-petal text-2xl font-extrabold text-petal-on" aria-hidden="true">
             {user.name.charAt(0).toUpperCase()}
           </span>
           <div className="min-w-0">
