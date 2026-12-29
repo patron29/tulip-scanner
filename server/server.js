@@ -35,6 +35,7 @@ app.use(['/api/auth', '/api/scans', '/api/products'], requireDatabase);
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/scans', require('./routes/scans'));
 app.use('/api/products', require('./routes/products'));
+app.use('/api/foods', require('./routes/foods')); // works without the database
 
 // Health check route. Reports the database state too, so "API up, database
 // down" can be told apart from fully healthy.

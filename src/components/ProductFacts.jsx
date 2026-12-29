@@ -8,6 +8,13 @@ const sentence = (words) => {
   return text.charAt(0).toUpperCase() + text.slice(1);
 };
 
+// What to know about facts that were copied from a label
+const LABEL_NOTES = {
+  food: 'It does not list allergens separately. If you have an allergy, go by the label on the product, not by this page.',
+  medicine: 'For how to use it and its warnings, go by the package, not by this page.',
+  supplement: 'Labels change. Go by the one on your bottle, not by this page.',
+};
+
 /** Allergens, Nutri-Score and nutrition, for products that have them. */
 const ProductFacts = ({ product }) => {
   const { allergens = [], traces = [], nutrition = [], nutriScore, source } = product;
@@ -70,7 +77,18 @@ const ProductFacts = ({ product }) => {
         <a href={source.url} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-4">
           {source.name}<span className="sr-only"> (opens in a new tab)</span>
         </a>
-        , a free database that volunteers write. They can be out of date or wrong.
+        {LABEL_NOTES[source.kind]
+          ? <>, a US government database of product labels. {LABEL_NOTES[source.kind]}</>
+          : ', a free database that volunteers write. They can be out of date or wrong.'}
+        {product.photoSource && (
+          <>
+            {' '}The photo is from{' '}
+            <a href={product.photoSource.url} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-4">
+              {product.photoSource.name}<span className="sr-only"> (opens in a new tab)</span>
+            </a>
+            .
+          </>
+        )}
       </p>
     </>
   );

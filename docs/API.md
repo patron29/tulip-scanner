@@ -26,11 +26,15 @@ Answers look like `{ success: true, data }`, or `{ success: false, message }` wh
 something went wrong. Too many sign-in attempts get a 429: 10 for one account
 from one address, or 100 in total from one address, per 15 minutes. An email
 that already has a password cannot be joined to a Google or Apple sign-in (409).
-Every route except `/health` gets a 503 when the database is missing or away.
+Every route except `/health` and `/foods` gets a 503 when the database is missing or away.
 
 Scans per month: free 5, basic 100, premium unlimited. Products that are not in
 the database are looked up at Open Food Facts and its sister sites, and then
 stored.
+
+`GET /foods/:barcode` needs no account and no database. It asks the USDA with
+`FDC_API_KEY`, 20 times a minute at most for one address, and answers 404 when
+the key is not set.
 
 `npm run db:seed` adds these sample barcodes: `012000161551`, `028400064057`,
 `016000119949`, `011110856364`, `070470002255`.

@@ -20,7 +20,7 @@ describe('fetchProductFromAPI', () => {
 
   test('asks the open database, not our API, when there is no account', async () => {
     localStorage.removeItem('token');
-    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ status: 1, product: { product_name: 'Jam' } }) })));
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ status: 1, product: { product_name: 'Jam', ingredients_text: 'fruit' } }) })));
     expect((await fetchProductFromAPI('0123456789012')).name).toBe('Jam');
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(fetch.mock.calls[0][0]).toContain('https://world.openfoodfacts.org/');

@@ -195,6 +195,20 @@ describe('ProductFacts', () => {
   });
 });
 
+describe('ProductFacts from a label database', () => {
+  test.each([['food', /does not list allergens separately/], ['medicine', /go by the package/], ['supplement', /on your bottle/]])('%s says what to go by', (kind, note) => {
+    render(<ProductFacts product={{ source: { name: 'DailyMed', kind, url: 'https://x.example' } }} />);
+    expect(screen.getByText(note)).toHaveTextContent('US government');
+    expect(screen.queryByText(/volunteers write/)).toBeNull();
+  });
+
+  test('credits a photo from somewhere else', () => {
+    const photoSource = { name: 'Open Beauty Facts', url: 'https://world.openbeautyfacts.org/product/1' };
+    render(<ProductFacts product={{ source: { name: 'DailyMed', kind: 'medicine', url: 'https://x.example' }, photoSource }} />);
+    expect(screen.getByRole('link', { name: /Open Beauty Facts/ })).toHaveAttribute('href', photoSource.url);
+  });
+});
+
 describe('ProductDetailScreen', () => {
   const open = (props) => {
     const handlers = Object.fromEntries(
@@ -306,7 +320,7 @@ describe('icons', () => {
   test.each([
     ['Laptops', 'Computers'], ['Mobile', 'Cell'], ['Audio', 'Earbuds'], ['Television', 'Monitors'], ['Watches', 'Wearables'],
     ['Cameras', 'Photo'], ['Games', 'Consoles'], ['Shirts', 'Dresses'], ['Shoes', 'Sneakers'], ['Kitchen', 'Furniture'],
-    ['Tools', 'Hardware'], ['Sports', 'Gym'], ['Beverages', 'Groceries and drink'], ['Vitamins', 'Supplements'], ['Cosmetics', 'Skincare'],
+    ['Tools', 'Hardware'], ['Sports', 'Gym'], ['Beverages', 'Groceries and drink'], ['Vitamins', 'Supplements'], ['Medicine and care', 'Health'], ['Cosmetics', 'Skincare'],
     ['Books', 'Media'], ['Baby', 'Kids'], ['Pets', 'Animals'], ['Auto', 'Vehicles'],
   ])('%s and %s share a picture of their own', (one, other) => {
     expect(icon(one)).toBe(icon(other));

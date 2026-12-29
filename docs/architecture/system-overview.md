@@ -16,7 +16,8 @@ are in the [decision records](../adr/README.md).
 One Vercel project serves both halves from one address, so the web app calls
 `/api` without a setting. Locally, Vite passes `/api` on to port 5001.
 
-Outside services: Open Food Facts (product details), Google and Apple (sign-in,
+Outside services: Open Food Facts (product details), the FDA, NIH and USDA label
+databases (ingredients it does not have, `src/services/officialLabels.js`), Google and Apple (sign-in,
 once their client ids are set). The shop links only open a search page.
 
 ## A scan

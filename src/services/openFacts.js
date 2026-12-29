@@ -42,10 +42,11 @@ const NUTRIENTS = [
 
 const list = (value) => (Array.isArray(value) ? value.filter((v) => typeof v === 'string') : []);
 
-// Tags without an English name keep their language in front: "fr:Pâtes à tartiner"
+// Tags without an English name keep their language in front: "fr:Pâtes à tartiner".
+// "non-open-beauty-facts" and the like are the databases' own housekeeping.
 const english = (tags) =>
   list(tags)
-    .filter((tag) => !/^[a-z]{2,3}:/.test(tag))
+    .filter((tag) => !/^[a-z]{2,3}:|^(non-)?open-[a-z-]+-facts$/i.test(tag))
     .map((tag) => normalizeDisplayText(tag, 60));
 
 // "en:sesame-seeds" -> "sesame seeds"

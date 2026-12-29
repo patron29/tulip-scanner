@@ -4,7 +4,7 @@ import { Sheet } from './ui';
 const PrivacyPolicy = ({ onClose }) => (
   <Sheet titleId="privacy-dialog-title" onClose={onClose} closeLabel="Close Privacy Policy" wide>
       <h2 id="privacy-dialog-title" className="mb-1 pr-10 text-2xl font-extrabold tracking-tight">Privacy Policy</h2>
-      <p className="mb-4 text-sm text-muted">Last updated: December 20, 2026</p>
+      <p className="mb-4 text-sm text-muted">Last updated: December 29, 2026</p>
       
       <section className="mb-6 leading-relaxed">
         <h3 className="mb-2 text-lg font-bold">1. Information We Collect</h3>
@@ -53,7 +53,10 @@ const PrivacyPolicy = ({ onClose }) => (
         <p className="text-ink mt-4">
           When you scan or type a barcode, the barcode number is sent to Open Food Facts and its sister
           sites (Open Beauty Facts, Open Pet Food Facts and Open Products Facts) to fetch the product's
-          details. Only the barcode is sent, not your account or anything else about you, but those sites
+          details. If they do not have them, or the product is not food, the number is also sent
+          to US government label databases: the FDA, the National Institutes of Health and, through our
+          own server, the USDA. Only the barcode
+          is sent, not your account or anything else about you, but the sites your device asks directly
           can see your device's IP address as with any website. Their own privacy policies apply.
         </p>
       </section>
