@@ -82,6 +82,34 @@ test('packaged food comes from the USDA through our own API, and one lost source
   });
 });
 
+describe('entries with holes in them', () => {
+  test('one kind of ingredients is enough, and a missing maker is said to be unknown', async () => {
+    const label = { set_id: 'x', openfda: { brand_name: ['Balm'] } };
+    answers({ 'api.fda.gov': { results: [{ ...label, active_ingredient: ['Active ingredients Purpose Zinc oxide'] }] } });
+    expect(await lookUpLabels('12345678')).toMatchObject({ brand: 'Unknown Brand', ingredients_text: 'Active: Zinc oxide' });
+    answers({ 'api.fda.gov': { results: [{ ...label, inactive_ingredient: ['Inactive ingredients: water'] }] } });
+    expect((await lookUpLabels('12345678')).ingredients_text).toBe('Inactive: water');
+  });
+
+  test('a supplement without a serving size or with one kind of ingredients', async () => {
+    const hits = { hits: [{ _id: '3' }, { _id: '4' }] };
+    answers({ 'search-filter': hits, '/label/3': { id: 3, upcSku: '12345678', ingredientRows: NIH_LABEL.ingredientRows } });
+    expect(await lookUpLabels('12345678')).toMatchObject({ name: 'Unknown Product', ingredients_text: 'In one serving: Coenzyme Q10 200 mg, Proprietary blend.' });
+    answers({ 'search-filter': hits, '/label/3': { id: 3, upcSku: '12345678', otheringredients: NIH_LABEL.otheringredients } });
+    expect((await lookUpLabels('12345678')).ingredients_text).toBe('Other ingredients: Gelatin, Glycerin.');
+  });
+
+  test('a supplement whose label cannot be opened, and a food nothing is known about', async () => {
+    answers({ 'search-filter': NIH_HITS, '/api/foods/': { data: { id: 1, name: 'Mystery' } } });
+    expect(await lookUpLabels('031604026165')).toBeNull();
+  });
+
+  test('a food with ingredients only', async () => {
+    answers({ '/api/foods/': { data: { id: 1, ingredients: 'Oats' } } });
+    expect(await lookUpLabels('12345678')).toMatchObject({ name: 'Unknown Product', brand: 'Unknown Brand', nutrition: [] });
+  });
+});
+
 describe('when they are asked', () => {
   const open = (product) => ({ status: 1, product });
 
