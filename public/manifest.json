@@ -1,7 +1,7 @@
 {
   "short_name": "Tulip",
   "name": "Tulip - Smart Product Scanner",
-  "description": "Scan product barcodes to compare prices and save money",
+  "description": "Scan a barcode to see what's in it and where to buy it.",
   "icons": [
     {
       "src": "tulip-icon-192.png",
