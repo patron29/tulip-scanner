@@ -63,6 +63,7 @@
   exist.
 
 ### Security
+- Browsers are told what each page may load, and other sites can no longer show it in a frame.
 - `npm audit` reports nothing. The updates are to test and build tools only;
   the app and the API had no open advisories.
 - The API looks up barcodes of 8 to 20 digits and nothing else.
