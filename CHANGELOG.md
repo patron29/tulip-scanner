@@ -34,6 +34,8 @@
   older copies and the `.muse/` folder.
 
 ### Fixed
+- Shared links show a picture, and describe the app the way the home screen does: what is in a
+  product and where to buy it.
 - Care products no longer show a car, and categories no longer show names such as
   "open-beauty-facts".
 - Damaged data in the browser no longer stops the app: an unreadable entry in the
