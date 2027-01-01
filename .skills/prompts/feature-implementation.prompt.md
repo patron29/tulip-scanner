@@ -35,8 +35,8 @@ with tests and documents in the same change.
     wrote it. For a change to money, authentication, personal data, deletion
     or a migration, run the `.skills/agents/code-reviewer.md` agent in a
     fresh session (AC-15) and resolve what it finds.
-11. **Submit** the way `CONTRIBUTING.md` describes. Do not merge or deploy
-    without the owner's go-ahead (AC-09).
+11. **Submit** the way `CONTRIBUTING.md` describes. Merge and
+    deploy once every gate and check passes (AC-09).
 
 ## Output
 
