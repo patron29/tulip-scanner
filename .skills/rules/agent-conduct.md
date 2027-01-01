@@ -42,10 +42,14 @@ happens, stop and say which rule is in the way.
 - **AC-09** — Get a clear yes, in this conversation, before any action that
   is hard to undo or that other people will see: deleting data, branches or
   files you did not create; discarding uncommitted changes you did not make;
-  force-pushing; running a migration against a shared database; deploying;
-  merging to the default branch; sending email or messages; spending money;
-  changing access, secrets or billing. A yes for one action does not cover
-  the next one.
+  force-pushing; running a migration against a shared database; sending
+  email or messages; spending money; changing access, secrets or billing. A
+  yes for one action does not cover the next one.
+
+  The owner has given a standing yes, recorded in
+  [`CLAUDE.md`](../../CLAUDE.md), to push branches, and to merge and deploy
+  finished work once every gate and check passes. It does not cover a
+  database change or an app store release.
 
 ## Before saying it is done
 
